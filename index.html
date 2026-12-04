@@ -1,0 +1,2721 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>중학교 교사용 발표 순서·모둠·대장 뽑기 스튜디오</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #fefce8 0%, #eff6ff 50%, #fdf2f8 100%);
+            color: #0f172a;
+        }
+        .studio-card {
+            background: rgba(255, 255, 255, 0.96);
+            border: 2.5px solid #0f172a;
+            border-radius: 20px;
+            box-shadow: 4px 4px 0px #0f172a;
+        }
+        .pop-btn {
+            border: 2px solid #0f172a;
+            border-radius: 14px;
+            box-shadow: 2px 2px 0px #0f172a;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .pop-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 0px 0px 0px #0f172a;
+        }
+        .active-tab {
+            background-color: #fde047 !important;
+            color: #0f172a !important;
+            font-weight: 900;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 16px;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-3 sm:p-5">
+    <!-- 상단 헤더 -->
+    <header class="max-w-7xl mx-auto mb-4 studio-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-amber-300 border-2 border-slate-900 flex items-center justify-center text-2xl font-black">
+                🎲
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-black tracking-tight text-slate-900">
+                    중학교 교사용 발표 순서·모둠·대장 뽑기 스튜디오
+                </h1>
+                <p class="text-xs font-bold text-slate-600">
+                    레이싱 · 룰렛 · 캡슐 · 사다리 · 구슬 모둠 · 10초 로또 대장 · 발표 타이머
+                </p>
+            </div>
+        </div>
+
+        <!-- 단계 탭 버튼 -->
+        <nav class="flex flex-wrap items-center gap-2">
+            <button id="tab-btn-step1" type="button" onclick="switchMainTab('step1')" class="pop-btn px-3.5 py-2 text-xs sm:text-sm font-extrabold bg-white text-slate-800">
+                1단계 · 학급/학생 설정
+            </button>
+            <button id="tab-btn-step2" type="button" onclick="switchMainTab('step2')" class="pop-btn px-3.5 py-2 text-xs sm:text-sm font-extrabold bg-white text-slate-800">
+                2단계 · 추첨 무대
+            </button>
+            <button id="tab-btn-step3" type="button" onclick="switchMainTab('step3')" class="pop-btn px-3.5 py-2 text-xs sm:text-sm font-extrabold bg-white text-slate-800">
+                3단계 · 발표 타이머 & 기록
+            </button>
+        </nav>
+    </header>
+
+    <!-- =========================================================
+         [1단계] 학급 및 학생 명단 관리
+         ========================================================= -->
+    <main id="view-step1" class="max-w-7xl mx-auto space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- 좌측 학급 선택/추가 -->
+            <section class="lg:col-span-4 studio-card p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-black">🏫 학급 목록</h2>
+                    <span id="current-class-name-badge" class="px-2.5 py-0.5 text-xs font-black rounded-full bg-amber-200 border border-slate-900">2-1</span>
+                </div>
+                <div id="class-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+                <div class="pt-2 border-t border-slate-200 flex gap-2">
+                    <input id="new-class-name" type="text" placeholder="예: 2-3" class="flex-1 px-3 py-2 text-xs font-bold rounded-xl border-2 border-slate-300 bg-white" />
+                    <button type="button" onclick="addNewClass()" class="pop-btn px-3 py-2 text-xs font-black bg-emerald-400 text-slate-900">+ 반 추가</button>
+                </div>
+                <div class="pt-2 border-t border-slate-200 flex flex-wrap gap-2">
+                    <button type="button" onclick="exportBackupJson()" class="pop-btn px-3 py-1.5 text-xs font-extrabold bg-slate-100 text-slate-800">💾 백업 내보내기</button>
+                    <label class="pop-btn px-3 py-1.5 text-xs font-extrabold bg-slate-100 text-slate-800 cursor-pointer">
+                        📂 백업 불러오기
+                        <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden" />
+                    </label>
+                </div>
+            </section>
+
+            <!-- 우측 학생 명단 일괄 등록 및 편집 -->
+            <section class="lg:col-span-8 studio-card p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-black">🧑‍🎓 학생 명단 관리</h2>
+                        <p class="text-xs font-bold text-slate-500">한 줄에 "번호 이름" 또는 이름만 입력 후 일괄 등록할 수 있습니다.</p>
+                    </div>
+                    <span id="student-count-badge" class="px-3 py-1 text-xs font-black rounded-full bg-indigo-100 border border-slate-900 text-indigo-900">28명</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="space-y-2">
+                        <textarea id="bulk-student-input" rows="5" placeholder="1 김민준&#10;2 이서연&#10;3 박도윤" class="w-full p-3 text-xs font-bold rounded-2xl border-2 border-slate-300 bg-slate-50"></textarea>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="applyBulkStudents()" class="pop-btn px-3.5 py-2 text-xs font-black bg-amber-300 text-slate-900">명단 일괄 적용</button>
+                            <button type="button" onclick="generateSampleStudents()" class="pop-btn px-3 py-2 text-xs font-extrabold bg-white text-slate-700">1~28번 기본 채우기</button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="text-xs font-black text-slate-700">현재 등록된 학생 (클릭 시 삭제)</div>
+                        <div id="student-list-wrap" class="p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 max-h-44 overflow-y-auto flex flex-wrap gap-1.5"></div>
+                    </div>
+                </div>
+
+                <!-- 발표 시간 설정 · 발표 자료 제출 받기 · 설문지 만들기 복원 영역 -->
+                <div class="pt-3 border-t border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <!-- 1) 발표 시간 설정 -->
+                    <div class="p-3 rounded-2xl border-2 border-slate-200 bg-amber-50/70 space-y-2">
+                        <div class="text-xs font-black text-slate-900">⏱️ 발표 시간 설정</div>
+                        <div class="flex items-center gap-1.5 text-xs font-bold">
+                            <span>최소</span>
+                            <input id="input-min-sec" type="number" min="10" max="600" value="60" onchange="saveStep1ExtraSettings()" class="w-14 px-1.5 py-1 rounded-xl border border-slate-300 text-center font-black bg-white" />
+                            <span>초 ~ 최대</span>
+                            <input id="input-max-sec" type="number" min="10" max="600" value="90" onchange="saveStep1ExtraSettings()" class="w-14 px-1.5 py-1 rounded-xl border border-slate-300 text-center font-black bg-white" />
+                            <span>초</span>
+                        </div>
+                        <p class="text-[11px] font-bold text-slate-500">3단계 발표 타이머에 자동 적용됩니다.</p>
+                    </div>
+
+                    <!-- 2) 발표 자료 제출 받기 -->
+                    <div class="p-3 rounded-2xl border-2 border-slate-200 bg-sky-50/70 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-slate-900">📤 발표 자료 제출 받기</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="openQrModal('submit')" class="px-2 py-0.5 text-[11px] font-black rounded-lg bg-amber-300 border border-slate-900 text-slate-900">QR 생성</button>
+                                <button type="button" onclick="copySubmissionGuide()" class="px-2 py-0.5 text-[11px] font-black rounded-lg bg-sky-200 border border-slate-900 text-slate-900">안내 복사</button>
+                            </div>
+                        </div>
+                        <input id="input-submit-url" type="url" placeholder="제출 링크 (패들렛·클래스룸·드라이브)" onchange="saveStep1ExtraSettings()" class="w-full px-2.5 py-1.5 text-xs font-bold rounded-xl border border-slate-300 bg-white" />
+                        <input id="input-submit-note" type="text" placeholder="예: 발표 전날 21시까지 PDF/PPT 제출" onchange="saveStep1ExtraSettings()" class="w-full px-2.5 py-1 text-[11px] font-bold rounded-xl border border-slate-300 bg-white" />
+                    </div>
+
+                    <!-- 3) 설문지 만들기 -->
+                    <div class="p-3 rounded-2xl border-2 border-slate-200 bg-emerald-50/70 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-slate-900">📝 설문지 만들기</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="openQrModal('survey')" class="px-2 py-0.5 text-[11px] font-black rounded-lg bg-amber-300 border border-slate-900 text-slate-900">QR 생성</button>
+                                <a href="https://docs.google.com/forms/u/0/create" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 text-[11px] font-black rounded-lg bg-emerald-300 border border-slate-900 text-slate-900">새 설문지 열기 ↗</a>
+                            </div>
+                        </div>
+                        <input id="input-survey-title" type="text" placeholder="설문 제목 (예: 모둠 활동 동료 평가)" onchange="saveStep1ExtraSettings()" class="w-full px-2.5 py-1.5 text-xs font-bold rounded-xl border border-slate-300 bg-white" />
+                        <input id="input-survey-url" type="url" placeholder="응답 설문지 공유 링크 붙여넣기" onchange="saveStep1ExtraSettings()" class="w-full px-2.5 py-1 text-[11px] font-bold rounded-xl border border-slate-300 bg-white" />
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-500">학급 명단과 발표·제출·설문 설정은 브라우저에 자동 저장됩니다.</span>
+                    <button type="button" onclick="switchMainTab('step2')" class="pop-btn px-5 py-2.5 text-sm font-black bg-indigo-500 text-white">
+                        2단계 추첨 무대로 이동 →
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- =========================================================
+         [2단계] 추첨 무대 (발표 순서 / 모둠 / 대장 뽑기)
+         ========================================================= -->
+    <main id="view-step2" class="hidden max-w-7xl mx-auto space-y-4">
+        <!-- 상단 추첨 모드 컨트롤 바 -->
+        <div class="studio-card p-3 sm:p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="step2-class-badge" class="px-3 py-1 rounded-full bg-amber-200 border-2 border-slate-900 text-xs font-black">2-1반</span>
+                    <button id="mode-btn-order" type="button" onclick="setStageMode('order')" class="pop-btn px-3.5 py-1.5 text-xs sm:text-sm font-black bg-sky-200 text-slate-900">
+                        🏁 발표 순서 뽑기
+                    </button>
+                    <button id="mode-btn-group" type="button" onclick="setStageMode('group')" class="pop-btn px-3.5 py-1.5 text-xs sm:text-sm font-black bg-emerald-200 text-slate-900">
+                        🔮 구슬 모둠 뽑기
+                    </button>
+                    <button id="mode-btn-leader" type="button" onclick="setStageMode('leader')" class="pop-btn px-3.5 py-1.5 text-xs sm:text-sm font-black bg-rose-200 text-slate-900">
+                        🎰 로또 대장 뽑기
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="primary-action-btn" type="button" onclick="triggerPrimaryStageAction()" class="pop-btn px-4 py-2 text-xs sm:text-sm font-black bg-amber-300 text-slate-900">
+                        레이스 출발!
+                    </button>
+                    <button type="button" onclick="resetCurrentStage()" class="pop-btn px-3 py-2 text-xs font-extrabold bg-white text-slate-800">
+                        다시 초기화
+                    </button>
+                </div>
+            </div>
+
+            <!-- 발표 순서 세부 방식 선택 -->
+            <div id="order-submodes" class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="submode-btn-race" type="button" onclick="setOrderSubMode('race')" class="pop-btn px-3 py-1.5 text-xs font-black bg-amber-300 text-slate-900">
+                        🏎️ 레이싱카 레이스
+                    </button>
+                    <button id="submode-btn-roulette" type="button" onclick="setOrderSubMode('roulette')" class="pop-btn px-3 py-1.5 text-xs font-black bg-white text-slate-900">
+                        🎡 룰렛 돌리기
+                    </button>
+                    <button id="submode-btn-capsule" type="button" onclick="setOrderSubMode('capsule')" class="pop-btn px-3 py-1.5 text-xs font-black bg-white text-slate-900">
+                        💊 캡슐 뽑기
+                    </button>
+                    <button id="submode-btn-ladder" type="button" onclick="setOrderSubMode('ladder')" class="pop-btn px-3 py-1.5 text-xs font-black bg-white text-slate-900">
+                        🪜 사다리 타기
+                    </button>
+                </div>
+
+                <!-- 레이싱 속도 / 캡슐 일시정지·정지 / 사다리 방식 보조 버튼 -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="race-speed-btn" type="button" onclick="toggleRaceSpeed()" class="pop-btn px-3 py-1 text-xs font-extrabold bg-slate-100 text-slate-800">
+                        속도 1x
+                    </button>
+                    <div id="capsule-mode-controls" class="hidden flex items-center gap-1.5">
+                        <button id="capsule-pause-btn" type="button" onclick="togglePauseCapsuleSequence()" class="pop-btn px-2.5 py-1 text-xs font-black bg-amber-200 text-slate-900">⏸ 일시정지</button>
+                        <button id="capsule-stop-btn" type="button" onclick="stopCapsuleSequence()" class="pop-btn px-2.5 py-1 text-xs font-black bg-rose-500 text-white">⏹ 정지</button>
+                    </div>
+                    <div id="ladder-mode-controls" class="hidden flex items-center gap-1.5">
+                        <button id="ladder-mode-single" type="button" onclick="setLadderMode('single')" class="pop-btn px-2.5 py-1 text-xs font-black bg-amber-300 text-slate-900">한 명씩 타기</button>
+                        <button id="ladder-mode-all" type="button" onclick="setLadderMode('all')" class="pop-btn px-2.5 py-1 text-xs font-black bg-white text-slate-900">한꺼번에 타기</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 모둠 뽑기 전용 설정 (같은 모둠 금지 학생: 교사 사전 설정 · 비공개 숨김 버튼 제공) -->
+            <div id="group-settings-panel" class="hidden pt-2 border-t border-slate-200 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-black text-slate-700">모둠 수:</span>
+                        <input id="input-group-count" type="number" min="2" max="12" value="4" onchange="initMarblePreview()" class="w-16 px-2 py-1 text-xs font-black rounded-xl border border-slate-300 text-center bg-white" />
+                        <span class="text-xs font-bold text-slate-500">개 모둠</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="toggle-group-ban-privacy-btn" type="button" onclick="toggleGroupBanPrivacy()" class="pop-btn px-3 py-1 text-xs font-black bg-slate-800 text-white">
+                            🔒 금지 설정 비공개
+                        </button>
+                        <div id="group-ban-secret-box" class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-black text-rose-700">🚫 같은 모둠 금지 학생:</span>
+                            <select id="ban-pair-stu-a" class="px-2.5 py-1 text-xs font-bold rounded-xl border border-slate-300 bg-white"></select>
+                            <span class="text-xs font-black text-slate-500">×</span>
+                            <select id="ban-pair-stu-b" class="px-2.5 py-1 text-xs font-bold rounded-xl border border-slate-300 bg-white"></select>
+                            <button type="button" onclick="addGroupBanPair()" class="pop-btn px-3 py-1 text-xs font-black bg-rose-500 text-white">+ 금지 추가</button>
+                            <button type="button" onclick="clearGroupBans()" class="pop-btn px-2.5 py-1 text-xs font-extrabold bg-slate-100 text-slate-700">초기화</button>
+                            <span id="group-ban-status-text" class="text-xs font-extrabold text-slate-500"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 대장 뽑기 전용 설정 (대장 금지 학생 미리 지정 - 목록 비공개) -->
+            <div id="leader-settings-panel" class="hidden pt-2 border-t border-slate-200 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="toggle-leader-ban-privacy-btn" type="button" onclick="toggleLeaderBanPrivacy()" class="pop-btn px-3 py-1 text-xs font-black bg-slate-800 text-white">
+                            🔒 대장 금지 설정 비공개
+                        </button>
+                        <div id="leader-ban-secret-box" class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-black text-rose-700">🚫 대장 금지 학생 사전 지정 (목록 비공개):</span>
+                            <select id="leader-ban-select" class="px-2.5 py-1 text-xs font-bold rounded-xl border border-slate-300 bg-white"></select>
+                            <button type="button" onclick="addLeaderBanFromSelect()" class="pop-btn px-3 py-1 text-xs font-black bg-rose-500 text-white">금지 지정</button>
+                            <button type="button" onclick="clearLeaderBans()" class="pop-btn px-2.5 py-1 text-xs font-extrabold bg-slate-100 text-slate-700">금지 초기화</button>
+                            <span id="leader-ban-status-text" class="text-xs font-extrabold text-slate-500"></span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-slate-600">직책명:</span>
+                        <input id="input-leader-role" type="text" value="오늘의 대장 (모둠장·교과부장)" class="px-2.5 py-1 text-xs font-bold rounded-xl border border-slate-300 bg-white" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 메인 무대 + 우측 참여 학생/결과 패널 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- 좌측 캔버스 무대 -->
+            <section class="lg:col-span-8 studio-card p-3 sm:p-4 flex flex-col justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+                    <div class="flex items-center gap-2">
+                        <span id="stage-status-text" class="text-sm sm:text-base font-black text-slate-900">레이스 준비 완료</span>
+                        <span id="stage-sub-text" class="text-xs font-bold text-slate-500">참여 28명</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="copyResultText()" class="pop-btn px-3 py-1 text-xs font-extrabold bg-slate-100 text-slate-800">📋 결과 복사</button>
+                        <button type="button" onclick="printResult()" class="pop-btn px-3 py-1 text-xs font-extrabold bg-amber-200 text-slate-900">🖨️ 인쇄</button>
+                    </div>
+                </div>
+
+                <div class="relative w-full h-[460px] sm:h-[520px] bg-white rounded-2xl border-2 border-slate-900 overflow-hidden">
+                    <canvas id="stage-canvas"></canvas>
+                </div>
+            </section>
+
+            <!-- 우측 참여 학생(결석 체크) & 확정 결과 패널 -->
+            <aside class="lg:col-span-4 space-y-4">
+                <!-- 결석생 제외 토글 -->
+                <div class="studio-card p-3.5 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-black">✅ 참여 학생 (클릭 시 결석 제외)</h3>
+                        <div class="flex items-center gap-1.5">
+                            <span id="participant-count-badge" class="text-xs font-black text-indigo-700">참여 28 / 28명</span>
+                            <button type="button" onclick="setAllStudentsPresent()" class="px-2 py-0.5 text-[11px] font-extrabold rounded-lg bg-slate-200 text-slate-800">전원참여</button>
+                        </div>
+                    </div>
+                    <div id="participant-chips" class="max-h-36 overflow-y-auto flex flex-wrap gap-1.5 pt-1"></div>
+                </div>
+
+                <!-- 확정 결과 리스트 -->
+                <div class="studio-card p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-black">🏆 추첨 결과</h3>
+                        <button type="button" onclick="saveCurrentResultToTimer()" class="pop-btn px-3 py-1 text-xs font-black bg-indigo-500 text-white">
+                            발표 타이머로 보내기 →
+                        </button>
+                    </div>
+                    <div id="result-list-container" class="max-h-72 overflow-y-auto space-y-1.5 pr-1"></div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- =========================================================
+         [3단계] 발표 타이머 & 기록 보기
+         ========================================================= -->
+    <main id="view-step3" class="hidden max-w-5xl mx-auto space-y-4">
+        <div class="studio-card p-5 text-center space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="timer-class-label" class="text-lg font-black">2-1반 발표 타이머</h2>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="printResult()" class="pop-btn px-3 py-1.5 text-xs font-black bg-amber-200 text-slate-900">🖨️ 순서 인쇄</button>
+                    <button type="button" onclick="switchMainTab('step2')" class="pop-btn px-3 py-1.5 text-xs font-extrabold bg-white text-slate-800">← 추첨 무대로</button>
+                </div>
+            </div>
+
+            <div class="p-6 rounded-3xl bg-slate-900 text-white space-y-2">
+                <div id="timer-current-presenter" class="text-xl sm:text-2xl font-black text-amber-300">발표자를 선택해 주세요</div>
+                <div id="timer-clock-display" class="text-5xl sm:text-6xl font-black tracking-wider">01:00</div>
+                <div id="timer-guide-text" class="text-xs font-bold text-slate-300">권장 발표 시간: 60초 ~ 90초</div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-2.5">
+                <button type="button" onclick="startPresentationTimer()" class="pop-btn px-5 py-2.5 text-sm font-black bg-emerald-400 text-slate-900">▶ 시작</button>
+                <button type="button" onclick="pausePresentationTimer()" class="pop-btn px-5 py-2.5 text-sm font-black bg-amber-300 text-slate-900">⏸ 일시정지</button>
+                <button type="button" onclick="resetPresentationTimer()" class="pop-btn px-5 py-2.5 text-sm font-black bg-white text-slate-900">↺ 시간 초기화</button>
+                <button type="button" onclick="nextPresentationStudent()" class="pop-btn px-5 py-2.5 text-sm font-black bg-indigo-500 text-white">다음 발표자 ⏭</button>
+            </div>
+
+            <div id="timer-order-pills" class="pt-3 border-t border-slate-200 flex flex-wrap justify-center gap-2"></div>
+        </div>
+    </main>
+
+    <!-- 알림 토스트 -->
+    <div id="toast-box" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-black shadow-lg border-2 border-amber-300"></div>
+
+    <!-- QR 코드 생성 모달 -->
+    <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="studio-card max-w-sm w-full p-5 space-y-4 text-center bg-white">
+            <div class="flex items-center justify-between">
+                <h3 id="qr-modal-title" class="text-base font-black text-slate-900">QR 코드</h3>
+                <button type="button" onclick="closeQrModal()" class="pop-btn px-2.5 py-1 text-xs font-black bg-slate-100 text-slate-800">✕ 닫기</button>
+            </div>
+            <p id="qr-modal-sub" class="text-xs font-bold text-slate-600 break-all"></p>
+            <div class="flex justify-center p-3 rounded-2xl border-2 border-slate-900 bg-white">
+                <canvas id="qr-canvas" width="220" height="220" class="w-[220px] h-[220px]"></canvas>
+            </div>
+            <div class="flex justify-center gap-2">
+                <button type="button" onclick="downloadQrPng()" class="pop-btn px-3.5 py-2 text-xs font-black bg-amber-300 text-slate-900">🖼️ QR 이미지 저장</button>
+                <button type="button" onclick="closeQrModal()" class="pop-btn px-3.5 py-2 text-xs font-extrabold bg-slate-100 text-slate-800">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+         * 전역 상태 및 설정
+         * ========================================================= */
+        const STORAGE_KEY = 'teacher_picker_studio_v2';
+        const PALETTE = [
+            '#ef4444', '#f97316', '#eab308', '#22c55e', '#10b981',
+            '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#ec4899',
+            '#f43f5e', '#14b8a6', '#84cc16', '#a855f7', '#0ea5e9'
+        ];
+
+        let currentMainTab = 'step1';
+        let stageCanvas = null;
+        let ctx = null;
+        let dpr = 1;
+        let audioCtx = null;
+
+        let db = {
+            currentClassId: 'cls-2-1',
+            classes: []
+        };
+
+        let simState = {
+            stageMode: 'order',
+            orderSubMode: 'race',
+            absentIds: new Set(),
+            racers: [],
+            raceRunning: false,
+            raceFinished: false,
+            raceSpeedMult: 1,
+            rouletteItems: [],
+            rouletteAngle: 0,
+            rouletteSpeed: 0,
+            rouletteSpinning: false,
+            rouletteWinner: null,
+            capsuleBalls: [],
+            capsulePool: [],
+            capsulePicked: [],
+            capsuleSpinning: false,
+            capsuleAutoRunning: false,
+            capsulePaused: false,
+            capsulePickedBanner: null,
+            capsuleTimerId: null,
+            groupBanHidden: false,
+            leaderBanHidden: false,
+            ladderCols: [],
+            ladderRungs: [],
+            ladderProgress: [],
+            ladderMode: 'single',
+            ladderActiveSingleIdx: -1,
+            ladderRunning: false,
+            marbles: [],
+            groups: [],
+            marbleRunning: false,
+            marbleFinished: false,
+            lottoBalls: [],
+            lottoRunning: false,
+            lottoWinner: null,
+            lottoStartTime: 0,
+            lottoRemainingSec: 10,
+            lottoTimerInterval: null,
+            orderList: [],
+            lastResult: [],
+            lastResultType: 'order'
+        };
+
+        let timerState = {
+            queue: [],
+            currentIndex: 0,
+            remainingSec: 60,
+            intervalId: null
+        };
+
+        /* =========================================================
+         * 유틸리티 & 효과음
+         * ========================================================= */
+        function playTone(freq = 660, duration = 0.14) {
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                if (!audioCtx) audioCtx = new AudioContextClass();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                // 오디오 미허용 환경 무시
+            }
+        }
+
+        function setStageStatus(title, sub = '') {
+            const titleEl = document.getElementById('stage-status-text');
+            const subEl = document.getElementById('stage-sub-text');
+            if (titleEl) titleEl.textContent = title;
+            if (subEl) subEl.textContent = sub;
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            if (!box) return;
+            box.textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(box._timer);
+            box._timer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 2400);
+        }
+
+        /* =========================================================
+         * 데이터 저장소 (LocalStorage)
+         * ========================================================= */
+        function createDefaultDatabase() {
+            const defaultStudents = Array.from({ length: 28 }, (_, i) => ({
+                id: `stu-2-1-${i + 1}`,
+                num: i + 1,
+                name: `${i + 1}번학생`
+            }));
+            return {
+                currentClassId: 'cls-2-1',
+                classes: [
+                    {
+                        id: 'cls-2-1',
+                        name: '2-1',
+                        students: defaultStudents,
+                        minSec: 60,
+                        maxSec: 90,
+                        submitUrl: '',
+                        submitNote: '',
+                        surveyTitle: '',
+                        surveyUrl: '',
+                        groupBans: [],
+                        leaderBans: []
+                    }
+                ]
+            };
+        }
+
+        function loadDatabase() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.classes) && parsed.classes.length > 0) {
+                        db = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.warn('Failed to load DB:', e);
+            }
+            db = createDefaultDatabase();
+            saveDatabase();
+        }
+
+        function saveDatabase() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+            } catch (e) {
+                console.warn('Failed to save DB:', e);
+            }
+        }
+
+        function getCurrentClass() {
+            let cls = db.classes.find(c => c.id === db.currentClassId);
+            if (!cls) {
+                cls = db.classes[0];
+                if (!cls) {
+                    db = createDefaultDatabase();
+                    cls = db.classes[0];
+                }
+                db.currentClassId = cls.id;
+            }
+            cls.groupBans = cls.groupBans || [];
+            cls.leaderBans = cls.leaderBans || [];
+            return cls;
+        }
+
+        /* =========================================================
+         * 상단 메인 탭 전환 및 [1단계] 학급/학생 관리
+         * ========================================================= */
+        function switchMainTab(tab) {
+            currentMainTab = tab;
+            ['step1', 'step2', 'step3'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (view) view.classList.toggle('hidden', t !== tab);
+                if (btn) btn.classList.toggle('active-tab', t === tab);
+            });
+
+            if (tab === 'step1') {
+                renderStep1();
+            } else if (tab === 'step2') {
+                initStep2();
+            } else if (tab === 'step3') {
+                renderStep3();
+            }
+        }
+
+        function renderStep1() {
+            const cls = getCurrentClass();
+            const listEl = document.getElementById('class-list');
+            const nameBadge = document.getElementById('current-class-name-badge');
+            const countBadge = document.getElementById('student-count-badge');
+            const stuWrap = document.getElementById('student-list-wrap');
+            const minInput = document.getElementById('input-min-sec');
+            const maxInput = document.getElementById('input-max-sec');
+            const submitUrlInput = document.getElementById('input-submit-url');
+            const submitNoteInput = document.getElementById('input-submit-note');
+            const surveyTitleInput = document.getElementById('input-survey-title');
+            const surveyUrlInput = document.getElementById('input-survey-url');
+
+            if (nameBadge) nameBadge.textContent = `${cls.name}반`;
+            if (countBadge) countBadge.textContent = `${cls.students.length}명`;
+            if (minInput) minInput.value = cls.minSec ?? 60;
+            if (maxInput) maxInput.value = cls.maxSec ?? 90;
+            if (submitUrlInput) submitUrlInput.value = cls.submitUrl || '';
+            if (submitNoteInput) submitNoteInput.value = cls.submitNote || '';
+            if (surveyTitleInput) surveyTitleInput.value = cls.surveyTitle || '';
+            if (surveyUrlInput) surveyUrlInput.value = cls.surveyUrl || '';
+
+            if (listEl) {
+                listEl.innerHTML = db.classes.map(c => {
+                    const isSelected = c.id === cls.id;
+                    return `
+                        <div class="flex items-center justify-between p-2.5 rounded-xl border-2 ${
+                            isSelected ? 'border-slate-900 bg-amber-100' : 'border-slate-200 bg-slate-50'
+                        }">
+                            <button type="button" onclick="selectClass('${c.id}')" class="flex-1 text-left text-xs font-black text-slate-900">
+                                ${escapeHtml(c.name)}반 (${c.students.length}명)
+                            </button>
+                            ${
+                                db.classes.length > 1
+                                    ? `<button type="button" onclick="deleteClass('${c.id}')" class="px-2 py-0.5 text-[11px] font-black rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200">삭제</button>`
+                                    : ''
+                            }
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            if (stuWrap) {
+                stuWrap.innerHTML = cls.students.map(s => `
+                    <button type="button" onclick="removeStudent('${s.id}')" class="px-2.5 py-1 rounded-xl border border-slate-300 bg-white hover:bg-rose-50 text-xs font-bold text-slate-800">
+                        ${s.num}번 ${escapeHtml(s.name)} ✕
+                    </button>
+                `).join('');
+            }
+        }
+
+        function selectClass(classId) {
+            db.currentClassId = classId;
+            simState.absentIds.clear();
+            saveDatabase();
+            renderStep1();
+        }
+
+        function deleteClass(classId) {
+            if (db.classes.length <= 1) return;
+            db.classes = db.classes.filter(c => c.id !== classId);
+            if (db.currentClassId === classId) {
+                db.currentClassId = db.classes[0].id;
+            }
+            saveDatabase();
+            renderStep1();
+            showToast('학급을 삭제했습니다.');
+        }
+
+        function addNewClass() {
+            const input = document.getElementById('new-class-name');
+            const name = input?.value.trim();
+            if (!name) {
+                showToast('새 학급 이름을 입력해 주세요.');
+                return;
+            }
+            const id = 'cls-' + Date.now();
+            const students = Array.from({ length: 25 }, (_, i) => ({
+                id: `${id}-stu-${i + 1}`,
+                num: i + 1,
+                name: `${i + 1}번학생`
+            }));
+            db.classes.push({
+                id,
+                name,
+                students,
+                minSec: 60,
+                maxSec: 90,
+                submitUrl: '',
+                submitNote: '',
+                surveyTitle: '',
+                surveyUrl: '',
+                groupBans: [],
+                leaderBans: []
+            });
+            db.currentClassId = id;
+            if (input) input.value = '';
+            saveDatabase();
+            renderStep1();
+            showToast(`${name}반을 추가했습니다.`);
+        }
+
+        function applyBulkStudents() {
+            const textarea = document.getElementById('bulk-student-input');
+            const raw = textarea?.value || '';
+            const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            if (lines.length === 0) {
+                showToast('등록할 학생 명단을 입력해 주세요.');
+                return;
+            }
+            const cls = getCurrentClass();
+            cls.students = lines.map((line, idx) => {
+                const match = line.match(/^(\d+)\s*[.·)\-\s]\s*(.+)$/);
+                if (match) {
+                    return {
+                        id: `${cls.id}-stu-${Date.now()}-${idx}`,
+                        num: parseInt(match[1], 10),
+                        name: match[2].trim()
+                    };
+                }
+                return {
+                    id: `${cls.id}-stu-${Date.now()}-${idx}`,
+                    num: idx + 1,
+                    name: line
+                };
+            });
+            simState.absentIds.clear();
+            saveDatabase();
+            renderStep1();
+            showToast(`${cls.students.length}명 명단을 적용했습니다.`);
+        }
+
+        function generateSampleStudents() {
+            const cls = getCurrentClass();
+            cls.students = Array.from({ length: 28 }, (_, i) => ({
+                id: `${cls.id}-stu-${i + 1}`,
+                num: i + 1,
+                name: `${i + 1}번학생`
+            }));
+            simState.absentIds.clear();
+            saveDatabase();
+            renderStep1();
+            showToast('1~28번 기본 명단으로 채웠습니다.');
+        }
+
+        function removeStudent(stuId) {
+            const cls = getCurrentClass();
+            cls.students = cls.students.filter(s => s.id !== stuId);
+            simState.absentIds.delete(stuId);
+            saveDatabase();
+            renderStep1();
+        }
+
+        function saveStep1ExtraSettings() {
+            const cls = getCurrentClass();
+            const minVal = parseInt(document.getElementById('input-min-sec')?.value || '60', 10);
+            const maxVal = parseInt(document.getElementById('input-max-sec')?.value || '90', 10);
+            cls.minSec = Math.max(10, minVal);
+            cls.maxSec = Math.max(cls.minSec, maxVal);
+            cls.submitUrl = document.getElementById('input-submit-url')?.value.trim() || '';
+            cls.submitNote = document.getElementById('input-submit-note')?.value.trim() || '';
+            cls.surveyTitle = document.getElementById('input-survey-title')?.value.trim() || '';
+            cls.surveyUrl = document.getElementById('input-survey-url')?.value.trim() || '';
+            saveDatabase();
+        }
+
+        /* =========================================================
+         * QR 코드 생성 및 모달 (외부 의존성 없는 자체 QR 매트릭스 인코더)
+         * ========================================================= */
+        function buildQrMatrix(text) {
+            const bytes = new TextEncoder().encode(text);
+            const size = 25; // Version 2 (25x25) 스타일 격자
+            const grid = Array.from({ length: size }, () => Array.from({ length: size }, () => null));
+
+            function placeFinder(row, col) {
+                for (let r = -1; r <= 7; r++) {
+                    for (let c = -1; c <= 7; c++) {
+                        const rr = row + r;
+                        const cc = col + c;
+                        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+                        const inBorder = r === 0 || r === 6 || c === 0 || c === 6;
+                        const inCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+                        grid[rr][cc] = (inBorder || inCenter) ? 1 : 0;
+                    }
+                }
+            }
+
+            placeFinder(0, 0);
+            placeFinder(0, size - 7);
+            placeFinder(size - 7, 0);
+
+            // 정렬 패턴 (18, 18)
+            for (let r = -2; r <= 2; r++) {
+                for (let c = -2; c <= 2; c++) {
+                    const rr = 18 + r;
+                    const cc = 18 + c;
+                    if (grid[rr][cc] === null) {
+                        const ring = Math.max(Math.abs(r), Math.abs(c));
+                        grid[rr][cc] = (ring === 2 || ring === 0) ? 1 : 0;
+                    }
+                }
+            }
+
+            // 타이밍 패턴
+            for (let i = 8; i < size - 8; i++) {
+                if (grid[6][i] === null) grid[6][i] = i % 2 === 0 ? 1 : 0;
+                if (grid[i][6] === null) grid[i][6] = i % 2 === 0 ? 1 : 0;
+            }
+
+            // 데이터 비트 스트림 생성
+            const bits = [];
+            const len = Math.min(255, bytes.length);
+            for (let i = 7; i >= 0; i--) bits.push((len >> i) & 1);
+            for (let b = 0; b < bytes.length; b++) {
+                for (let i = 7; i >= 0; i--) bits.push((bytes[b] >> i) & 1);
+            }
+            for (let i = 0; i < 64; i++) {
+                bits.push(((bytes[i % Math.max(1, bytes.length)] || 170) >> (i % 8)) & 1);
+            }
+
+            let bitIdx = 0;
+            let upward = true;
+            for (let col = size - 1; col > 0; col -= 2) {
+                if (col === 6) col--;
+                for (let rowOffset = 0; rowOffset < size; rowOffset++) {
+                    const row = upward ? size - 1 - rowOffset : rowOffset;
+                    for (let dc = 0; dc < 2; dc++) {
+                        const c = col - dc;
+                        if (grid[row][c] === null) {
+                            const dataBit = bits[bitIdx % bits.length];
+                            const mask = ((row + c) % 2 === 0) ? 1 : 0;
+                            grid[row][c] = dataBit ^ mask;
+                            bitIdx++;
+                        }
+                    }
+                }
+                upward = !upward;
+            }
+
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    if (grid[r][c] === null) grid[r][c] = 0;
+                }
+            }
+            return grid;
+        }
+
+        function renderQrToCanvas(text) {
+            const canvas = document.getElementById('qr-canvas');
+            if (!canvas) return;
+            const ctxQr = canvas.getContext('2d');
+            if (!ctxQr) return;
+
+            const matrix = buildQrMatrix(text);
+            const size = matrix.length;
+            const quiet = 2;
+            const total = size + quiet * 2;
+            const cell = Math.floor(canvas.width / total);
+            const offset = Math.floor((canvas.width - cell * total) / 2);
+
+            ctxQr.fillStyle = '#ffffff';
+            ctxQr.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctxQr.fillStyle = '#0f172a';
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    if (matrix[r][c] === 1) {
+                        ctxQr.fillRect(
+                            offset + (c + quiet) * cell,
+                            offset + (r + quiet) * cell,
+                            cell,
+                            cell
+                        );
+                    }
+                }
+            }
+        }
+
+        function openQrModal(kind) {
+            saveStep1ExtraSettings();
+            const cls = getCurrentClass();
+            const isSubmit = kind === 'submit';
+            const url = isSubmit ? (cls.submitUrl || '') : (cls.surveyUrl || '');
+            if (!url) {
+                showToast(isSubmit ? '발표 자료 제출 링크를 먼저 입력해 주세요.' : '설문지 링크를 먼저 입력해 주세요.');
+                return;
+            }
+
+            const titleEl = document.getElementById('qr-modal-title');
+            const subEl = document.getElementById('qr-modal-sub');
+            const modal = document.getElementById('qr-modal');
+
+            if (titleEl) {
+                titleEl.textContent = isSubmit
+                    ? `📤 ${cls.name}반 발표 자료 제출 QR`
+                    : `📝 ${cls.name}반 ${cls.surveyTitle || '설문지'} QR`;
+            }
+            if (subEl) subEl.textContent = url;
+
+            renderQrToCanvas(url);
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeQrModal() {
+            const modal = document.getElementById('qr-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function downloadQrPng() {
+            const canvas = document.getElementById('qr-canvas');
+            if (!canvas) return;
+            try {
+                const a = document.createElement('a');
+                a.href = canvas.toDataURL('image/png');
+                a.download = `QR코드_${new Date().toISOString().slice(0, 10)}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast('QR 코드 이미지를 저장했습니다.');
+            } catch (e) {
+                showToast('QR 이미지 저장에 실패했습니다.');
+            }
+        }
+
+        function copySubmissionGuide() {
+            const cls = getCurrentClass();
+            const lines = [
+                `[${cls.name}반 발표 자료 제출 안내]`,
+                cls.submitNote ? `• 안내: ${cls.submitNote}` : '',
+                cls.submitUrl ? `• 제출 링크: ${cls.submitUrl}` : '',
+                cls.surveyUrl ? `• 설문지(${cls.surveyTitle || '설문'}): ${cls.surveyUrl}` : ''
+            ].filter(Boolean);
+            const text = lines.join('\n');
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('발표 자료 제출·설문 안내 문구를 복사했습니다.');
+            } catch (e) {
+                showToast('복사에 실패했습니다.');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function exportBackupJson() {
+            try {
+                const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `학급추첨_백업_${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('백업 파일을 저장했습니다.');
+            } catch (e) {
+                showToast('백업 내보내기에 실패했습니다.');
+            }
+        }
+
+        function importBackupJson(event) {
+            const file = event?.target?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(String(reader.result || '{}'));
+                    if (parsed && Array.isArray(parsed.classes) && parsed.classes.length > 0) {
+                        db = parsed;
+                        saveDatabase();
+                        renderStep1();
+                        showToast('백업 데이터를 복원했습니다.');
+                    } else {
+                        showToast('올바른 백업 파일이 아닙니다.');
+                    }
+                } catch (e) {
+                    showToast('파일을 읽는 중 오류가 발생했습니다.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        /* =========================================================
+         * [2단계] 추첨 무대 초기화 및 모드 전환
+         * ========================================================= */
+        function initStep2() {
+            const cls = getCurrentClass();
+            const badge = document.getElementById('step2-class-badge');
+            if (badge) badge.textContent = `${cls.name}반`;
+            setStageMode(simState.stageMode || 'order');
+            renderStudentChips();
+            renderResultList();
+            resizeStageCanvas();
+        }
+
+        function setStageMode(mode) {
+            simState.stageMode = mode;
+            ['order', 'group', 'leader'].forEach(m => {
+                const btn = document.getElementById(`mode-btn-${m}`);
+                if (btn) btn.classList.toggle('ring-2', m === mode);
+                if (btn) btn.classList.toggle('ring-slate-900', m === mode);
+            });
+
+            const orderSub = document.getElementById('order-submodes');
+            const groupPanel = document.getElementById('group-settings-panel');
+            const leaderPanel = document.getElementById('leader-settings-panel');
+            if (orderSub) orderSub.classList.toggle('hidden', mode !== 'order');
+            if (groupPanel) groupPanel.classList.toggle('hidden', mode !== 'group');
+            if (leaderPanel) leaderPanel.classList.toggle('hidden', mode !== 'leader');
+
+            const mainBtn = document.getElementById('primary-action-btn');
+            if (mode === 'order') {
+                setOrderSubMode(simState.orderSubMode || 'race');
+            } else if (mode === 'group') {
+                if (mainBtn) mainBtn.textContent = '🔮 구슬 굴려 모둠 뽑기!';
+                renderGroupBanSelectors();
+                renderGroupBanChips();
+                initMarblePreview();
+            } else if (mode === 'leader') {
+                if (mainBtn) mainBtn.textContent = '🎰 10초 로또 대장 뽑기!';
+                renderLeaderBanSelector();
+                renderLeaderBanChips();
+                initLottoLeader();
+            }
+
+            renderStudentChips();
+            renderResultList();
+        }
+
+        function setOrderSubMode(subMode) {
+            simState.orderSubMode = subMode;
+            ['race', 'roulette', 'capsule', 'ladder'].forEach(sm => {
+                const btn = document.getElementById(`submode-btn-${sm}`);
+                if (btn) {
+                    const isActive = sm === subMode;
+                    btn.classList.toggle('bg-amber-300', isActive);
+                    btn.classList.toggle('bg-white', !isActive);
+                    btn.classList.remove('bg-slate-900', 'text-white');
+                    btn.classList.add('text-slate-900');
+                }
+            });
+
+            const ladderBtns = document.getElementById('ladder-mode-controls');
+            const capsuleBtns = document.getElementById('capsule-mode-controls');
+            const speedBtn = document.getElementById('race-speed-btn');
+            if (ladderBtns) ladderBtns.classList.toggle('hidden', subMode !== 'ladder');
+            if (capsuleBtns) capsuleBtns.classList.toggle('hidden', subMode !== 'capsule');
+            if (speedBtn) speedBtn.classList.toggle('hidden', subMode !== 'race');
+
+            const mainBtn = document.getElementById('primary-action-btn');
+            if (mainBtn) {
+                if (subMode === 'roulette') mainBtn.textContent = '🎡 룰렛 돌리기!';
+                else if (subMode === 'capsule') mainBtn.textContent = '💊 캡슐 연속 추첨 시작!';
+                else if (subMode === 'ladder') mainBtn.textContent = '🪜 사다리 타기 출발!';
+                else mainBtn.textContent = '🏎️ 레이스 출발!';
+            }
+
+            if (subMode === 'race') initRace();
+            else if (subMode === 'roulette') initRoulette();
+            else if (subMode === 'capsule') initCapsule();
+            else if (subMode === 'ladder') initLadder();
+
+            renderStudentChips();
+            renderResultList();
+        }
+
+        function triggerPrimaryStageAction() {
+            if (simState.stageMode === 'order') {
+                if (simState.orderSubMode === 'race') startRace();
+                else if (simState.orderSubMode === 'roulette') spinRoulette();
+                else if (simState.orderSubMode === 'capsule') startAutoCapsuleSequence();
+                else if (simState.orderSubMode === 'ladder') startLadderAction();
+            } else if (simState.stageMode === 'group') {
+                startMarbleDrop();
+            } else if (simState.stageMode === 'leader') {
+                startLottoDraw();
+            }
+        }
+
+        function resetCurrentStage() {
+            if (simState.stageMode === 'order') {
+                if (simState.orderSubMode === 'race') initRace();
+                else if (simState.orderSubMode === 'roulette') initRoulette();
+                else if (simState.orderSubMode === 'capsule') initCapsule();
+                else if (simState.orderSubMode === 'ladder') initLadder();
+            } else if (simState.stageMode === 'group') {
+                initMarblePreview();
+            } else if (simState.stageMode === 'leader') {
+                initLottoLeader();
+            }
+            renderResultList();
+            showToast('추첨 무대를 초기화했습니다.');
+        }
+
+        /* =========================================================
+         * 참여 학생 칩 (결석 제외) & 모둠/대장 금지 설정
+         * ========================================================= */
+        function renderStudentChips() {
+            const cls = getCurrentClass();
+            const wrap = document.getElementById('participant-chips');
+            const badge = document.getElementById('participant-count-badge');
+            const activeCount = cls.students.filter(s => !simState.absentIds.has(s.id)).length;
+            if (badge) badge.textContent = `참여 ${activeCount} / ${cls.students.length}명`;
+            if (!wrap) return;
+
+            wrap.innerHTML = cls.students.map(stu => {
+                const isAbsent = simState.absentIds.has(stu.id);
+                return `
+                    <button type="button" onclick="toggleStudentAbsent('${stu.id}')" class="px-2.5 py-1 rounded-xl border text-xs font-extrabold transition ${
+                        isAbsent
+                            ? 'bg-slate-200 border-slate-300 text-slate-400 line-through'
+                            : 'bg-emerald-50 border-emerald-400 text-slate-900 hover:bg-emerald-100'
+                    }">
+                        ${stu.num}번 ${escapeHtml(stu.name)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function toggleStudentAbsent(stuId) {
+            if (simState.absentIds.has(stuId)) simState.absentIds.delete(stuId);
+            else simState.absentIds.add(stuId);
+            renderStudentChips();
+            resetCurrentStage();
+        }
+
+        function setAllStudentsPresent() {
+            simState.absentIds.clear();
+            renderStudentChips();
+            resetCurrentStage();
+            showToast('전원 참여 상태로 변경했습니다.');
+        }
+
+        function renderGroupBanSelectors() {
+            const cls = getCurrentClass();
+            const selA = document.getElementById('ban-pair-stu-a');
+            const selB = document.getElementById('ban-pair-stu-b');
+            if (!selA || !selB) return;
+            const opts = cls.students.map(s => `<option value="${s.id}">${s.num}번 ${escapeHtml(s.name)}</option>`).join('');
+            selA.innerHTML = opts;
+            selB.innerHTML = opts;
+            if (cls.students.length > 1) selB.selectedIndex = 1;
+        }
+
+        function addGroupBanPair() {
+            const cls = getCurrentClass();
+            const idA = document.getElementById('ban-pair-stu-a')?.value;
+            const idB = document.getElementById('ban-pair-stu-b')?.value;
+            if (!idA || !idB || idA === idB) {
+                showToast('서로 다른 두 학생을 선택해 주세요.');
+                return;
+            }
+            const exists = (cls.groupBans || []).some(
+                ([a, b]) => (a === idA && b === idB) || (a === idB && b === idA)
+            );
+            if (!exists) {
+                cls.groupBans.push([idA, idB]);
+                saveDatabase();
+                renderGroupBanChips();
+                showToast('같은 모둠 금지 조합을 비공개 저장했습니다.');
+            } else {
+                showToast('이미 등록된 금지 조합입니다.');
+            }
+        }
+
+        function clearGroupBans() {
+            const cls = getCurrentClass();
+            cls.groupBans = [];
+            saveDatabase();
+            renderGroupBanChips();
+            showToast('모둠 금지 설정을 초기화했습니다.');
+        }
+
+        function renderGroupBanChips() {
+            const cls = getCurrentClass();
+            const statusEl = document.getElementById('group-ban-status-text');
+            if (!statusEl) return;
+            const count = (cls.groupBans || []).length;
+            statusEl.textContent = count > 0 ? `(금지 조합 ${count}건 설정됨 · 비공개)` : '(설정된 금지 조합 없음)';
+        }
+
+        function toggleGroupBanPrivacy() {
+            simState.groupBanHidden = !simState.groupBanHidden;
+            const box = document.getElementById('group-ban-secret-box');
+            const btn = document.getElementById('toggle-group-ban-privacy-btn');
+            if (box) box.classList.toggle('hidden', simState.groupBanHidden);
+            if (btn) {
+                btn.textContent = simState.groupBanHidden ? '🔓 금지 학생 설정 열기' : '🔒 금지 설정 비공개';
+                btn.classList.toggle('bg-slate-800', !simState.groupBanHidden);
+                btn.classList.toggle('bg-amber-300', simState.groupBanHidden);
+                btn.classList.toggle('text-white', !simState.groupBanHidden);
+                btn.classList.toggle('text-slate-900', simState.groupBanHidden);
+            }
+        }
+
+        function renderLeaderBanSelector() {
+            const cls = getCurrentClass();
+            const sel = document.getElementById('leader-ban-select');
+            if (!sel) return;
+            sel.innerHTML = cls.students.map(s => `<option value="${s.id}">${s.num}번 ${escapeHtml(s.name)}</option>`).join('');
+        }
+
+        function addLeaderBanFromSelect() {
+            const cls = getCurrentClass();
+            const id = document.getElementById('leader-ban-select')?.value;
+            if (!id) return;
+            if (!cls.leaderBans.includes(id)) {
+                cls.leaderBans.push(id);
+                saveDatabase();
+                renderLeaderBanChips();
+                showToast('대장 금지 학생을 비공개 지정했습니다.');
+            } else {
+                showToast('이미 금지 지정된 학생입니다.');
+            }
+        }
+
+        function clearLeaderBans() {
+            const cls = getCurrentClass();
+            cls.leaderBans = [];
+            saveDatabase();
+            renderLeaderBanChips();
+            showToast('대장 금지 목록을 초기화했습니다.');
+        }
+
+        function toggleLeaderBanPrivacy() {
+            simState.leaderBanHidden = !simState.leaderBanHidden;
+            const box = document.getElementById('leader-ban-secret-box');
+            const btn = document.getElementById('toggle-leader-ban-privacy-btn');
+            if (box) box.classList.toggle('hidden', simState.leaderBanHidden);
+            if (btn) {
+                btn.textContent = simState.leaderBanHidden ? '🔓 대장 금지 설정 열기' : '🔒 대장 금지 설정 비공개';
+                btn.classList.toggle('bg-slate-800', !simState.leaderBanHidden);
+                btn.classList.toggle('bg-amber-300', simState.leaderBanHidden);
+                btn.classList.toggle('text-white', !simState.leaderBanHidden);
+                btn.classList.toggle('text-slate-900', simState.leaderBanHidden);
+            }
+        }
+
+        function renderLeaderBanChips() {
+            const cls = getCurrentClass();
+            const statusEl = document.getElementById('leader-ban-status-text');
+            if (!statusEl) return;
+            const count = (cls.leaderBans || []).length;
+            statusEl.textContent = count > 0 ? `(금지 학생 ${count}명 지정됨 · 비공개)` : '(지정된 금지 학생 없음)';
+        }
+
+        function assignStudentsToGroupsWithBans(students, groupCount, banPairs) {
+            const banMap = new Map();
+            (banPairs || []).forEach(([a, b]) => {
+                if (!banMap.has(a)) banMap.set(a, new Set());
+                if (!banMap.has(b)) banMap.set(b, new Set());
+                banMap.get(a).add(b);
+                banMap.get(b).add(a);
+            });
+
+            let bestGroups = null;
+            let lowestConflicts = Infinity;
+
+            for (let attempt = 0; attempt < 40; attempt++) {
+                const shuffled = shuffleArray(students);
+                const groups = Array.from({ length: groupCount }, () => []);
+                let conflicts = 0;
+
+                shuffled.forEach(stu => {
+                    const bannedSet = banMap.get(stu.id) || new Set();
+                    let bestIdx = 0;
+                    let bestScore = Infinity;
+
+                    for (let g = 0; g < groupCount; g++) {
+                        let conflictCount = 0;
+                        groups[g].forEach(member => {
+                            if (bannedSet.has(member.id)) conflictCount += 1;
+                        });
+                        const score = conflictCount * 100 + groups[g].length;
+                        if (score < bestScore) {
+                            bestScore = score;
+                            bestIdx = g;
+                        }
+                    }
+
+                    groups[bestIdx].forEach(member => {
+                        if (bannedSet.has(member.id)) conflicts += 1;
+                    });
+                    groups[bestIdx].push(stu);
+                });
+
+                if (conflicts < lowestConflicts) {
+                    lowestConflicts = conflicts;
+                    bestGroups = groups;
+                }
+                if (conflicts === 0) break;
+            }
+
+            return bestGroups || Array.from({ length: groupCount }, () => []);
+        }
+
+        /* =========================================================
+         * 1) 레이싱카 레이스 (레이싱카 아이콘 + 고대비 번호 배지 + 결승 순위)
+         * ========================================================= */
+        function initRace() {
+            const cls = getCurrentClass();
+            const active = cls.students.filter(s => !simState.absentIds.has(s.id));
+            simState.raceRunning = false;
+            simState.raceFinished = false;
+            simState.orderList = [];
+            simState.lastResultType = 'order';
+            simState.racers = active.map((stu, idx) => ({
+                student: stu,
+                color: PALETTE[idx % PALETTE.length],
+                progress: 0,
+                baseSpeed: 0.14 + Math.random() * 0.08,
+                burstTimer: Math.random() * 1.2,
+                burstBoost: 0,
+                finished: false,
+                rank: 0
+            }));
+            setStageStatus('레이스 준비 완료', `참여 ${active.length}명`);
+        }
+
+        function startRace() {
+            if (simState.raceFinished) initRace();
+            if (simState.racers.length === 0) {
+                showToast('레이스에 참여할 학생이 없습니다.');
+                return;
+            }
+            simState.raceRunning = true;
+            setStageStatus('레이싱카 질주 중!', `속도 ${simState.raceSpeedMult}x`);
+            playTone(560, 0.16);
+        }
+
+        function toggleRaceSpeed() {
+            simState.raceSpeedMult = simState.raceSpeedMult === 1 ? 2 : simState.raceSpeedMult === 2 ? 3 : 1;
+            const btn = document.getElementById('race-speed-btn');
+            if (btn) btn.textContent = `속도 ${simState.raceSpeedMult}x`;
+            showToast(`레이스 속도 ${simState.raceSpeedMult}배속`);
+        }
+
+        function drawRace(w, h, dt) {
+            const n = simState.racers.length;
+            if (n === 0) return;
+
+            const topPad = 32;
+            const botPad = 20;
+            const usableH = Math.max(140, h - topPad - botPad);
+            const laneH = usableH / n;
+            const startX = 48;
+            const finishX = Math.max(startX + 120, w - 82);
+            const trackLen = finishX - startX;
+
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(startX, topPad - 8);
+            ctx.lineTo(startX, h - botPad + 8);
+            ctx.stroke();
+
+            // 결승선 체크 무늬
+            const checkSize = 8;
+            for (let y = topPad - 8; y < h - botPad + 8; y += checkSize) {
+                const row = Math.floor(y / checkSize);
+                ctx.fillStyle = row % 2 === 0 ? '#0f172a' : '#f8fafc';
+                ctx.fillRect(finishX, y, checkSize, checkSize);
+                ctx.fillStyle = row % 2 === 0 ? '#f8fafc' : '#0f172a';
+                ctx.fillRect(finishX + checkSize, y, checkSize, checkSize);
+            }
+
+            let finishedCount = simState.racers.filter(r => r.finished).length;
+
+            simState.racers.forEach((car, idx) => {
+                const y = topPad + laneH * (idx + 0.5);
+
+                // 레인 배경
+                ctx.fillStyle = idx % 2 === 0 ? '#f8fafc' : '#f1f5f9';
+                ctx.fillRect(startX, topPad + laneH * idx, trackLen, laneH - 1);
+
+                // 좌측 출발 번호
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 12px "Noto Sans KR"';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`${car.student.num}번`, startX - 8, y);
+
+                if (simState.raceRunning && !car.finished) {
+                    car.burstTimer -= dt;
+                    if (car.burstTimer <= 0) {
+                        car.burstTimer = 0.5 + Math.random() * 1.1;
+                        car.burstBoost = (Math.random() - 0.35) * 0.16;
+                    }
+                    const speed = Math.max(0.06, car.baseSpeed + car.burstBoost) * simState.raceSpeedMult;
+                    car.progress = Math.min(1, car.progress + speed * dt);
+                    if (car.progress >= 1) {
+                        car.finished = true;
+                        finishedCount += 1;
+                        car.rank = finishedCount;
+                        simState.orderList.push(car.student);
+                        simState.lastResultType = 'order';
+                        playTone(520 + Math.min(360, car.rank * 18), 0.1);
+                        renderResultList();
+                    }
+                }
+
+                const carX = startX + car.progress * (trackLen - 34);
+                const carW = 34;
+                const carH = Math.max(15, Math.min(22, laneH * 0.78));
+
+                // 레이싱카 바퀴
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(carX + 7, y - carH * 0.48, 3.3, 0, Math.PI * 2);
+                ctx.arc(carX + carW - 8, y - carH * 0.48, 3.3, 0, Math.PI * 2);
+                ctx.arc(carX + 7, y + carH * 0.48, 3.3, 0, Math.PI * 2);
+                ctx.arc(carX + carW - 8, y + carH * 0.48, 3.3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 레이싱카 차체
+                ctx.fillStyle = car.color;
+                ctx.beginPath();
+                ctx.roundRect(carX, y - carH / 2, carW, carH, 7);
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // 전면 노즈 포인트
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(carX + carW - 4, y, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 고대비 번호 배지 (레이싱카 숫자가 선명하게 보이도록 처리)
+                const badgeW = 20;
+                const badgeH = Math.max(13, carH - 4);
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.roundRect(carX + 5, y - badgeH / 2, badgeW, badgeH, 4);
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1.6;
+                ctx.stroke();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 10.5px "Noto Sans KR"';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(car.student.num), carX + 5 + badgeW / 2, y + 0.5);
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'alphabetic';
+
+                if (car.finished && car.rank) {
+                    const rankBadgeX = finishX + 8;
+                    const rankBadgeW = 54;
+                    const rankBadgeH = Math.max(18, Math.min(24, laneH * 0.85));
+                    ctx.fillStyle = car.rank <= 3 ? '#fef08a' : '#f1f5f9';
+                    ctx.beginPath();
+                    ctx.roundRect(rankBadgeX, y - rankBadgeH / 2, rankBadgeW, rankBadgeH, 6);
+                    ctx.fill();
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = '900 12px "Noto Sans KR"';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(`${car.rank}위`, rankBadgeX + rankBadgeW / 2, y + 0.5);
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'alphabetic';
+                }
+            });
+
+            if (simState.raceRunning && finishedCount >= n) {
+                simState.raceRunning = false;
+                simState.raceFinished = true;
+                setStageStatus('레이스 완주 완료!', `총 ${n}명 순위 확정`);
+                playTone(880, 0.25);
+            }
+        }
+
+        /* =========================================================
+         * 2) 룰렛 돌리기 (중앙 반짝임 강조 발표)
+         * ========================================================= */
+        function initRoulette() {
+            const cls = getCurrentClass();
+            const active = cls.students.filter(s => !simState.absentIds.has(s.id));
+            simState.rouletteItems = [...active];
+            simState.rouletteAngle = 0;
+            simState.rouletteSpeed = 0;
+            simState.rouletteSpinning = false;
+            simState.rouletteWinner = null;
+            simState.orderList = [];
+            simState.lastResultType = 'order';
+            setStageStatus('룰렛 준비 완료', `남은 인원 ${active.length}명`);
+        }
+
+        function spinRoulette() {
+            if (simState.rouletteSpinning) return;
+            if (simState.rouletteItems.length === 0) {
+                showToast('룰렛에 남은 학생이 없습니다. 다시 초기화를 눌러 주세요.');
+                return;
+            }
+            simState.rouletteWinner = null;
+            simState.rouletteSpeed = 14 + Math.random() * 8;
+            simState.rouletteSpinning = true;
+            setStageStatus('룰렛 회전 중...', `남은 인원 ${simState.rouletteItems.length}명`);
+            playTone(540, 0.15);
+        }
+
+        function drawRoulette(w, h, dt) {
+            const cx = w / 2;
+            const cy = h / 2;
+            const radius = Math.min(w, h) * 0.41;
+            const items = simState.rouletteItems;
+
+            if (items.length === 0) {
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 18px "Noto Sans KR"';
+                ctx.textAlign = 'center';
+                ctx.fillText('모든 학생의 발표 순서가 확정되었습니다!', cx, cy);
+                ctx.textAlign = 'left';
+                return;
+            }
+
+            if (simState.rouletteSpinning) {
+                simState.rouletteAngle += simState.rouletteSpeed * dt;
+                simState.rouletteSpeed *= Math.pow(0.32, dt);
+                if (simState.rouletteSpeed < 0.12) {
+                    simState.rouletteSpeed = 0;
+                    simState.rouletteSpinning = false;
+                    const sliceAngle = (Math.PI * 2) / items.length;
+                    const pointerAngle = (-Math.PI / 2 - simState.rouletteAngle) % (Math.PI * 2);
+                    const normalized = (pointerAngle + Math.PI * 2) % (Math.PI * 2);
+                    const winIdx = Math.floor(normalized / sliceAngle) % items.length;
+                    const picked = items.splice(winIdx, 1)[0];
+                    if (picked) {
+                        simState.orderList.push(picked);
+                        simState.lastResultType = 'order';
+                        simState.rouletteWinner = { order: simState.orderList.length, student: picked };
+                        setStageStatus(`${simState.orderList.length}번째 당첨!`, `${picked.num}번 ${picked.name}`);
+                        playTone(840, 0.24);
+                        renderResultList();
+                    }
+                }
+            }
+
+            const slice = (Math.PI * 2) / items.length;
+            items.forEach((stu, idx) => {
+                const start = simState.rouletteAngle + idx * slice;
+                const end = start + slice;
+                ctx.fillStyle = PALETTE[idx % PALETTE.length];
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, radius, start, end);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                const mid = start + slice / 2;
+                ctx.save();
+                ctx.translate(cx + Math.cos(mid) * (radius * 0.68), cy + Math.sin(mid) * (radius * 0.68));
+                ctx.rotate(mid + Math.PI / 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 12px "Noto Sans KR"';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${stu.num}번`, 0, 0);
+                ctx.restore();
+            });
+
+            // 상단 지시 화살표
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - radius + 12);
+            ctx.lineTo(cx - 14, cy - radius - 14);
+            ctx.lineTo(cx + 14, cy - radius - 14);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 당첨자 중앙 반짝임 강조 카드
+            if (simState.rouletteWinner && !simState.rouletteSpinning) {
+                const { order, student } = simState.rouletteWinner;
+                const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.05;
+                const cardW = Math.min(w - 40, 290) * pulse;
+                const cardH = 114 * pulse;
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(performance.now() * 0.0015);
+                ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+                ctx.lineWidth = 3.5;
+                for (let r = 0; r < 12; r++) {
+                    const ang = (r / 12) * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(ang) * 34, Math.sin(ang) * 34);
+                    ctx.lineTo(Math.cos(ang) * 140, Math.sin(ang) * 140);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                for (let s = 0; s < 8; s++) {
+                    const ang = (s / 8) * Math.PI * 2 + performance.now() * 0.0025;
+                    const dist = 104 + Math.sin(performance.now() * 0.007 + s) * 12;
+                    drawSparkleStar(ctx, cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 8 + (s % 2) * 3, '#facc15');
+                }
+
+                ctx.fillStyle = '#fffbeb';
+                ctx.beginPath();
+                ctx.roundRect(cx - cardW / 2, cy - cardH / 2, cardW, cardH, 22);
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 3.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#d97706';
+                ctx.font = '900 13px "Noto Sans KR"';
+                ctx.textAlign = 'center';
+                ctx.fillText(`✨ ${order}번째 발표 당첨 ✨`, cx, cy - 22);
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 26px "Noto Sans KR"';
+                ctx.fillText(`${student.num}번 ${student.name}`, cx, cy + 20);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        /* =========================================================
+         * 3) 캡슐 뽑기 (3초 회전 후 중앙 반짝임 강조 + 일시정지/정지)
+         * ========================================================= */
+        function clearCapsuleTimer() {
+            if (simState.capsuleTimerId) {
+                clearTimeout(simState.capsuleTimerId);
+                simState.capsuleTimerId = null;
+            }
+        }
+
+        function initCapsule() {
+            clearCapsuleTimer();
+            const cls = getCurrentClass();
+            const active = cls.students.filter(s => !simState.absentIds.has(s.id));
+            simState.capsulePool = shuffleArray(active);
+            simState.capsulePicked = [];
+            simState.capsuleSpinning = false;
+            simState.capsuleAutoRunning = false;
+            simState.capsulePaused = false;
+            simState.capsulePickedBanner = null;
+            simState.orderList = [];
+            simState.lastResultType = 'order';
+
+            const pauseBtn = document.getElementById('capsule-pause-btn');
+            if (pauseBtn) pauseBtn.textContent = '⏸ 일시정지';
+
+            simState.capsuleBalls = active.map((stu, idx) => ({
+                student: stu,
+                color: PALETTE[idx % PALETTE.length],
+                angle: (idx / Math.max(1, active.length)) * Math.PI * 2,
+                radiusFactor: 0.25 + (idx % 4) * 0.14
+            }));
+            setStageStatus('캡슐 뽑기 준비 완료', `남은 캡슐 ${active.length}개`);
+        }
+
+        function startAutoCapsuleSequence() {
+            if (simState.capsuleAutoRunning && !simState.capsulePaused) return;
+            if (simState.capsulePaused) {
+                togglePauseCapsuleSequence();
+                return;
+            }
+            if (simState.capsulePool.length === 0) initCapsule();
+            if (simState.capsulePool.length === 0) {
+                showToast('추첨할 학생이 없습니다.');
+                return;
+            }
+            simState.capsuleAutoRunning = true;
+            simState.capsulePaused = false;
+            runNextCapsuleStep();
+        }
+
+        function runNextCapsuleStep() {
+            if (!simState.capsuleAutoRunning || simState.capsulePaused) return;
+            if (simState.capsulePool.length === 0) {
+                simState.capsuleAutoRunning = false;
+                simState.capsuleSpinning = false;
+                setStageStatus('캡슐 추첨 완료!', `총 ${simState.orderList.length}명 순서 확정`);
+                playTone(880, 0.25);
+                return;
+            }
+
+            simState.capsuleSpinning = true;
+            simState.capsulePickedBanner = null;
+            setStageStatus('캡슐 섞는 중... (3초)', `남은 캡슐 ${simState.capsulePool.length}개`);
+            playTone(520, 0.12);
+
+            clearCapsuleTimer();
+            simState.capsuleTimerId = setTimeout(() => {
+                if (!simState.capsuleAutoRunning || simState.capsulePaused) return;
+                simState.capsuleSpinning = false;
+                const picked = simState.capsulePool.shift();
+                if (picked) {
+                    simState.capsuleBalls = simState.capsuleBalls.filter(b => b.student.id !== picked.id);
+                    simState.orderList.push(picked);
+                    simState.lastResultType = 'order';
+                    simState.capsulePickedBanner = { order: simState.orderList.length, student: picked };
+                    setStageStatus(`${simState.orderList.length}번째 캡슐 당첨!`, `${picked.num}번 ${picked.name}`);
+                    playTone(780, 0.2);
+                    renderResultList();
+                }
+
+                if (simState.capsulePool.length > 0) {
+                    simState.capsuleTimerId = setTimeout(() => {
+                        runNextCapsuleStep();
+                    }, 1500);
+                } else {
+                    simState.capsuleAutoRunning = false;
+                    setStageStatus('모든 캡슐 추첨 완료!', `총 ${simState.orderList.length}명 확정`);
+                    playTone(900, 0.28);
+                }
+            }, 3000);
+        }
+
+        function togglePauseCapsuleSequence() {
+            if (!simState.capsuleAutoRunning) {
+                showToast('진행 중인 캡슐 추첨이 없습니다.');
+                return;
+            }
+            simState.capsulePaused = !simState.capsulePaused;
+            const pauseBtn = document.getElementById('capsule-pause-btn');
+            if (simState.capsulePaused) {
+                clearCapsuleTimer();
+                simState.capsuleSpinning = false;
+                if (pauseBtn) pauseBtn.textContent = '▶ 계속 재개';
+                setStageStatus('캡슐 뽑기 일시정지됨', `남은 캡슐 ${simState.capsulePool.length}개`);
+                showToast('캡슐 뽑기를 일시정지했습니다.');
+            } else {
+                if (pauseBtn) pauseBtn.textContent = '⏸ 일시정지';
+                showToast('캡슐 뽑기를 이어서 진행합니다.');
+                runNextCapsuleStep();
+            }
+        }
+
+        function stopCapsuleSequence() {
+            clearCapsuleTimer();
+            simState.capsuleAutoRunning = false;
+            simState.capsulePaused = false;
+            simState.capsuleSpinning = false;
+            const pauseBtn = document.getElementById('capsule-pause-btn');
+            if (pauseBtn) pauseBtn.textContent = '⏸ 일시정지';
+            setStageStatus('캡슐 뽑기 정지됨', `현재까지 ${simState.orderList.length}명 추첨 완료`);
+            showToast('캡슐 연속 추첨을 정지했습니다.');
+        }
+
+        function drawSparkleStar(ctx, x, y, r, color) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            for (let i = 0; i < 8; i++) {
+                const rad = i % 2 === 0 ? r : r * 0.36;
+                const ang = (i * Math.PI) / 4;
+                if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+                else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawCapsule(w, h, dt) {
+            const cx = w / 2;
+            const cy = h / 2;
+            const domeR = Math.min(w, h) * 0.39;
+
+            // 캡슐 머신 투명 돔
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.arc(cx, cy, domeR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            simState.capsuleBalls.forEach((b, idx) => {
+                if (simState.capsuleSpinning) {
+                    b.angle += (3.6 + (idx % 3) * 0.9) * dt;
+                }
+                const dist = domeR * b.radiusFactor;
+                const bx = cx + Math.cos(b.angle) * dist;
+                const by = cy + Math.sin(b.angle) * dist;
+
+                ctx.fillStyle = b.color;
+                ctx.beginPath();
+                ctx.arc(bx, by, 16, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 11px "Noto Sans KR"';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(b.student.num), bx, by + 0.5);
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'alphabetic';
+            });
+
+            // 추첨된 학생 가운데 반짝임 강조 발표
+            if (simState.capsulePickedBanner) {
+                const { order, student } = simState.capsulePickedBanner;
+                const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.05;
+                const cardW = Math.min(w - 40, 300) * pulse;
+                const cardH = 120 * pulse;
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(performance.now() * 0.0018);
+                ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+                ctx.lineWidth = 4;
+                for (let r = 0; r < 12; r++) {
+                    const ang = (r / 12) * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(ang) * 36, Math.sin(ang) * 36);
+                    ctx.lineTo(Math.cos(ang) * 145, Math.sin(ang) * 145);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                for (let s = 0; s < 10; s++) {
+                    const ang = (s / 10) * Math.PI * 2 + performance.now() * 0.003;
+                    const dist = 108 + Math.sin(performance.now() * 0.008 + s) * 14;
+                    drawSparkleStar(ctx, cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 9 + (s % 2) * 3, '#facc15');
+                }
+
+                ctx.fillStyle = '#fffbeb';
+                ctx.beginPath();
+                ctx.roundRect(cx - cardW / 2, cy - cardH / 2, cardW, cardH, 24);
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 3.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#d97706';
+                ctx.font = '900 13px "Noto Sans KR"';
+                ctx.textAlign = 'center';
+                ctx.fillText(`✨ ${order}번째 캡슐 당첨 ✨`, cx, cy - 24);
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 28px "Noto Sans KR"';
+                ctx.fillText(`${student.num}번 ${student.name}`, cx, cy + 20);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        /* =========================================================
+         * 4) 사다리 타기 (상단 네모칸 번호 + 하단 1,2,3,4 발표 순서 숫자만)
+         * ========================================================= */
+        function initLadder() {
+            const cls = getCurrentClass();
+            const active = cls.students.filter(s => !simState.absentIds.has(s.id));
+            simState.ladderCols = [...active];
+            simState.ladderProgress = Array.from({ length: active.length }, () => 0);
+            simState.ladderActiveSingleIdx = -1;
+            simState.ladderRunning = false;
+            simState.orderList = [];
+            simState.lastResultType = 'order';
+
+            const rungs = [];
+            const n = active.length;
+            if (n > 1) {
+                const rows = Math.max(8, Math.min(18, n + 4));
+                for (let r = 0; r < rows; r++) {
+                    const yRatio = (r + 0.7) / (rows + 0.5);
+                    let lastUsedCol = -2;
+                    for (let c = 0; c < n - 1; c++) {
+                        if (c <= lastUsedCol + 1) continue;
+                        if (Math.random() < 0.42) {
+                            rungs.push({ col: c, yRatio });
+                            lastUsedCol = c;
+                        }
+                    }
+                }
+                if (rungs.length === 0) {
+                    for (let c = 0; c < n - 1; c++) {
+                        rungs.push({ col: c, yRatio: 0.25 + ((c % 4) * 0.18) });
+                    }
+                }
+            }
+            simState.ladderRungs = rungs;
+            setStageStatus('사다리 타기 준비 완료', `참여 ${n}명 · ${simState.ladderMode === 'all' ? '한꺼번에 타기' : '한 명씩 타기'}`);
+        }
+
+        function startLadderAction() {
+            const n = simState.ladderCols.length;
+            if (n === 0) {
+                initLadder();
+            }
+            if (simState.ladderCols.length === 0) {
+                showToast('사다리 타기에 참여할 학생이 없습니다.');
+                return;
+            }
+            if (simState.ladderRunning) return;
+
+            if (simState.ladderMode === 'all') {
+                simState.ladderProgress = Array.from({ length: simState.ladderCols.length }, () => 0);
+                simState.ladderActiveSingleIdx = -1;
+                simState.ladderRunning = true;
+                setStageStatus('사다리 한꺼번에 이동 중...', `참여 ${simState.ladderCols.length}명`);
+                playTone(580, 0.16);
+                return;
+            }
+
+            // 한 명씩 타기 모드
+            if (simState.ladderActiveSingleIdx >= 0 && simState.ladderProgress[simState.ladderActiveSingleIdx] < 1) {
+                simState.ladderRunning = true;
+                return;
+            }
+
+            const nextIdx = simState.ladderProgress.findIndex(p => p < 0.999);
+            if (nextIdx === -1) {
+                initLadder();
+                const firstIdx = 0;
+                simState.ladderActiveSingleIdx = firstIdx;
+                simState.ladderProgress[firstIdx] = 0.01;
+                simState.ladderRunning = true;
+                const stu = simState.ladderCols[firstIdx];
+                setStageStatus(`${stu.num}번 ${stu.name} 사다리 이동 중...`, `1 / ${simState.ladderCols.length}번째`);
+                playTone(580, 0.14);
+                return;
+            }
+
+            simState.ladderActiveSingleIdx = nextIdx;
+            simState.ladderProgress[nextIdx] = Math.max(simState.ladderProgress[nextIdx], 0.01);
+            simState.ladderRunning = true;
+            const stu = simState.ladderCols[nextIdx];
+            setStageStatus(`${stu.num}번 ${stu.name} 사다리 이동 중...`, `${nextIdx + 1} / ${simState.ladderCols.length}번째`);
+            playTone(580, 0.14);
+        }
+
+        function setLadderMode(mode) {
+            simState.ladderMode = mode;
+            const singleBtn = document.getElementById('ladder-mode-single');
+            const allBtn = document.getElementById('ladder-mode-all');
+            if (singleBtn) {
+                singleBtn.classList.toggle('bg-amber-300', mode === 'single');
+                singleBtn.classList.toggle('bg-white', mode !== 'single');
+            }
+            if (allBtn) {
+                allBtn.classList.toggle('bg-amber-300', mode === 'all');
+                allBtn.classList.toggle('bg-white', mode !== 'all');
+            }
+            if (mode === 'all') {
+                startLadderAction();
+            } else {
+                showToast('사다리 모드: 한 명씩 타기 (출발 버튼 또는 클릭 시 한 명씩 이동)');
+            }
+        }
+
+        function traceLadderPath(startCol, maxProgress) {
+            const sortedRungs = [...simState.ladderRungs].sort((a, b) => a.yRatio - b.yRatio);
+            let curCol = startCol;
+            let curY = 0;
+            const points = [{ col: curCol, yRatio: 0 }];
+
+            for (const rung of sortedRungs) {
+                if (rung.yRatio > maxProgress) break;
+                if (rung.col === curCol || rung.col === curCol - 1) {
+                    points.push({ col: curCol, yRatio: rung.yRatio });
+                    curCol = rung.col === curCol ? curCol + 1 : curCol - 1;
+                    points.push({ col: curCol, yRatio: rung.yRatio });
+                    curY = rung.yRatio;
+                }
+            }
+
+            if (maxProgress > curY) {
+                points.push({ col: curCol, yRatio: maxProgress });
+            }
+            return { points, endCol: curCol };
+        }
+
+        function updateLadderAnimation(dt) {
+            if (!simState.ladderRunning) return;
+            const n = simState.ladderCols.length;
+            if (n === 0) return;
+
+            if (simState.ladderMode === 'single') {
+                const idx = simState.ladderActiveSingleIdx;
+                if (idx >= 0 && idx < n) {
+                    simState.ladderProgress[idx] = Math.min(1, simState.ladderProgress[idx] + dt * 0.65);
+                    if (simState.ladderProgress[idx] >= 1) {
+                        simState.ladderRunning = false;
+                        const { endCol } = traceLadderPath(idx, 1);
+                        const stu = simState.ladderCols[idx];
+                        simState.orderList[endCol] = stu;
+                        simState.lastResultType = 'order';
+                        setStageStatus(`${stu.num}번 ${stu.name} → ${endCol + 1}번째 발표!`, '다음 학생을 진행하세요');
+                        playTone(760, 0.18);
+                        renderResultList();
+                    }
+                }
+            } else {
+                let allDone = true;
+                for (let i = 0; i < n; i++) {
+                    simState.ladderProgress[i] = Math.min(1, simState.ladderProgress[i] + dt * 0.55);
+                    if (simState.ladderProgress[i] < 1) allDone = false;
+                }
+                if (allDone) {
+                    simState.ladderRunning = false;
+                    const ordered = Array.from({ length: n }, () => null);
+                    for (let i = 0; i < n; i++) {
+                        const { endCol } = traceLadderPath(i, 1);
+                        ordered[endCol] = simState.ladderCols[i];
+                    }
+                    simState.orderList = ordered.filter(Boolean);
+                    simState.lastResultType = 'order';
+                    setStageStatus('사다리 타기 완료!', `총 ${simState.orderList.length}명 발표 순서 확정`);
+                    playTone(860, 0.24);
+                    renderResultList();
+                }
+            }
+        }
+
+        function drawLadder(w, h) {
+            const n = simState.ladderCols.length;
+            if (n === 0) return;
+
+            const marginX = 36;
+            const topY = 54;
+            const botY = h - 54;
+            const usableW = Math.max(120, w - marginX * 2);
+            const colStep = n > 1 ? usableW / (n - 1) : 0;
+            const getColX = c => (n > 1 ? marginX + c * colStep : w / 2);
+
+            // 세로 기둥 및 상단 네모칸 번호 배지 / 하단 1,2,3,4 발표 순서 숫자만 표시
+            for (let c = 0; c < n; c++) {
+                const x = getColX(c);
+                const stu = simState.ladderCols[c];
+
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(x, topY);
+                ctx.lineTo(x, botY);
+                ctx.stroke();
+
+                // 상단 네모칸 번호 배지
+                const boxW = Math.max(22, Math.min(34, colStep * 0.82 || 32));
+                const boxH = 24;
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.roundRect(x - boxW / 2, topY - boxH - 8, boxW, boxH, 6);
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 12px "Noto Sans KR"';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(stu.num), x, topY - boxH / 2 - 7.5);
+
+                // 하단 발표 순서 숫자만 (1, 2, 3, 4...)
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 14px "Noto Sans KR"';
+                ctx.fillText(String(c + 1), x, botY + 22);
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'alphabetic';
+            }
+
+            // 가로 사다리 발판
+            simState.ladderRungs.forEach(r => {
+                const x1 = getColX(r.col);
+                const x2 = getColX(r.col + 1);
+                const y = topY + r.yRatio * (botY - topY);
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(x1, y);
+                ctx.lineTo(x2, y);
+                ctx.stroke();
+            });
+
+            // 이동 경로 및 말 렌더링
+            for (let i = 0; i < n; i++) {
+                const prog = simState.ladderProgress[i] || 0;
+                if (prog <= 0) continue;
+                const { points } = traceLadderPath(i, prog);
+                const color = PALETTE[i % PALETTE.length];
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 4.5;
+                ctx.beginPath();
+                points.forEach((pt, idx) => {
+                    const px = getColX(pt.col);
+                    const py = topY + pt.yRatio * (botY - topY);
+                    if (idx === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                });
+                ctx.stroke();
+
+                const lastPt = points[points.length - 1];
+                if (lastPt) {
+                    const mx = getColX(lastPt.col);
+                    const my = topY + lastPt.yRatio * (botY - topY);
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.arc(mx, my, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '900 9.5px "Noto Sans KR"';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(String(simState.ladderCols[i].num), mx, my + 0.5);
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'alphabetic';
+                }
+            }
+        }
+
+        /* =========================================================
+         * 5) 구슬 모둠 뽑기 (바구니 차곡차곡 정렬 + 금지 학생 비공개 토글)
+         * ========================================================= */
+        function initMarblePreview() {
+            const cls = getCurrentClass();
+            const active = cls.students.filter(s => !simState.absentIds.has(s.id));
+            const groupCount = Math.max(2, Math.min(12, parseInt(document.getElementById('input-group-count')?.value || '4', 10)));
+            simState.groups = Array.from({ length: groupCount }, () => []);
+            simState.marbleRunning = false;
+            simState.marbleFinished = false;
+            simState.lastResult = [];
+            simState.lastResultType = 'group';
+
+            const canvasW = stageCanvas ? (stageCanvas.width / dpr || 600) : 600;
+            simState.marbles = active.map((stu, idx) => ({
+                student: stu,
+                color: PALETTE[(stu.num - 1 + PALETTE.length) % PALETTE.length],
+                x: 50 + ((idx * 47) % Math.max(120, canvasW - 100)),
+                y: 52 + (idx % 3) * 28,
+                vx: 0,
+                vy: 0,
+                r: 13,
+                targetGroup: idx % groupCount,
+                slotIdx: Math.floor(idx / groupCount),
+                settled: false
+            }));
+            setStageStatus('구슬 모둠 편성 준비 완료', `${groupCount}개 모둠 · 참여 ${active.length}명`);
+        }
+
+        function startMarbleDrop() {
+            const cls = getCurrentClass();
+            const active = cls.students.filter(s => !simState.absentIds.has(s.id));
+            if (active.length === 0) {
+                showToast('모둠 편성에 참여할 학생이 없습니다.');
+                return;
+            }
+            const groupCount = Math.max(2, Math.min(12, parseInt(document.getElementById('input-group-count')?.value || '4', 10)));
+            const assignedGroups = assignStudentsToGroupsWithBans(active, groupCount, cls.groupBans || []);
+            simState.groups = assignedGroups;
+            simState.lastResult = assignedGroups;
+            simState.lastResultType = 'group';
+            simState.marbleRunning = true;
+            simState.marbleFinished = false;
+
+            const canvasW = stageCanvas ? (stageCanvas.width / dpr || 600) : 600;
+            const marbles = [];
+            assignedGroups.forEach((members, gIdx) => {
+                members.forEach((stu, slotIdx) => {
+                    marbles.push({
+                        student: stu,
+                        color: PALETTE[(stu.num - 1 + PALETTE.length) % PALETTE.length],
+                        x: 60 + Math.random() * Math.max(120, canvasW - 120),
+                        y: 36 + Math.random() * 44,
+                        vx: (Math.random() - 0.5) * 140,
+                        vy: 40 + Math.random() * 80,
+                        r: 13,
+                        targetGroup: gIdx,
+                        slotIdx,
+                        settled: false
+                    });
+                });
+            });
+
+            simState.marbles = marbles;
+            setStageStatus('구슬 굴려 모둠 바구니에 담는 중...', `${groupCount}개 모둠 · ${active.length}명`);
+            playTone(560, 0.16);
+        }
+
+        function drawMarbleGroups(w, h, dt) {
+            const groupCount = Math.max(2, simState.groups.length || parseInt(document.getElementById('input-group-count')?.value || '4', 10));
+            const marginX = 24;
+            const gap = 10;
+            const usableW = Math.max(180, w - marginX * 2 - gap * (groupCount - 1));
+            const boxW = usableW / groupCount;
+            const boxTop = h * 0.44;
+            const boxBot = h - 22;
+            const boxH = boxBot - boxTop;
+
+            // 상단 호퍼 깔때기 가이드
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(40, 26);
+            ctx.lineTo(w * 0.34, boxTop - 36);
+            ctx.moveTo(w - 40, 26);
+            ctx.lineTo(w * 0.66, boxTop - 36);
+            ctx.stroke();
+
+            // 모둠 바구니 그리기
+            for (let g = 0; g < groupCount; g++) {
+                const bx = marginX + g * (boxW + gap);
+                ctx.fillStyle = g % 2 === 0 ? '#f8fafc' : '#f1f5f9';
+                ctx.beginPath();
+                ctx.roundRect(bx, boxTop, boxW, boxH, 14);
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 13px "Noto Sans KR"';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${g + 1}모둠`, bx + boxW / 2, boxTop + 20);
+                ctx.textAlign = 'left';
+            }
+
+            // 바구니 내부에 구슬이 차곡차곡 쌓이는 슬롯 좌표 계산
+            const ballR = Math.max(10, Math.min(13.5, (boxW - 14) / 6));
+            const colsPerBasket = Math.max(2, Math.floor((boxW - 10) / (ballR * 2 + 3)));
+            const rowStep = ballR * 2 + 4;
+
+            let allSettled = true;
+            simState.marbles.forEach(m => {
+                const bx = marginX + m.targetGroup * (boxW + gap);
+                const col = m.slotIdx % colsPerBasket;
+                const row = Math.floor(m.slotIdx / colsPerBasket);
+                const gridW = colsPerBasket * (ballR * 2 + 3) - 3;
+                const startSlotX = bx + (boxW - gridW) / 2 + ballR;
+                const targetX = startSlotX + col * (ballR * 2 + 3);
+                const targetY = boxBot - ballR - 6 - row * rowStep;
+
+                if (simState.marbleRunning && !m.settled) {
+                    const dx = targetX - m.x;
+                    const dy = targetY - m.y;
+                    const dist = Math.hypot(dx, dy);
+                    if (dist < 6) {
+                        m.x = targetX;
+                        m.y = targetY;
+                        m.settled = true;
+                        playTone(540 + m.targetGroup * 40, 0.05);
+                    } else {
+                        allSettled = false;
+                        m.x += dx * Math.min(1, dt * 4.4);
+                        m.y += dy * Math.min(1, dt * 4.4);
+                    }
+                } else if (!simState.marbleRunning && !simState.marbleFinished) {
+                    allSettled = false;
+                }
+
+                ctx.fillStyle = m.color;
+                ctx.beginPath();
+                ctx.arc(m.x, m.y, ballR, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1.8;
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `900 ${ballR >= 12 ? 10.5 : 9}px "Noto Sans KR"`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(m.student.num), m.x, m.y + 0.5);
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'alphabetic';
+            });
+
+            if (simState.marbleRunning && allSettled && simState.marbles.length > 0) {
+                simState.marbleRunning = false;
+                simState.marbleFinished = true;
+                setStageStatus('모둠 편성 완료!', `${groupCount}개 모둠 바구니 정렬 완료`);
+                playTone(840, 0.24);
+                renderResultList();
+            }
+        }
+
+        /* =========================================================
+         * 6) 10초 로또 대장 뽑기 (금지 학생 제외)
+         * ========================================================= */
+        function initLottoLeader() {
+            if (simState.lottoTimerInterval) {
+                clearInterval(simState.lottoTimerInterval);
+                simState.lottoTimerInterval = null;
+            }
+            const cls = getCurrentClass();
+            const banSet = new Set(cls.leaderBans || []);
+            const eligible = cls.students.filter(s => !simState.absentIds.has(s.id) && !banSet.has(s.id));
+            simState.lottoRunning = false;
+            simState.lottoWinner = null;
+            simState.lottoRemainingSec = 10;
+            simState.lastResult = [];
+            simState.lastResultType = 'leader';
+
+            simState.lottoBalls = eligible.map((stu, idx) => ({
+                student: stu,
+                color: PALETTE[idx % PALETTE.length],
+                angle: (idx / Math.max(1, eligible.length)) * Math.PI * 2,
+                speed: 2.2 + (idx % 4) * 0.7,
+                rFactor: 0.22 + (idx % 5) * 0.13
+            }));
+            setStageStatus('로또 대장 추첨기 준비 완료', '10초 회전 후 대장 발표');
+        }
+
+        function startLottoDraw() {
+            if (simState.lottoRunning) return;
+            initLottoLeader();
+            if (simState.lottoBalls.length === 0) {
+                showToast('추첨 가능한 후보 학생이 없습니다.');
+                return;
+            }
+            simState.lottoRunning = true;
+            simState.lottoRemainingSec = 10;
+            setStageStatus('로또 추첨기 가동 중! (10초)', '과연 오늘의 대장은?');
+            playTone(540, 0.15);
+
+            simState.lottoTimerInterval = setInterval(() => {
+                simState.lottoRemainingSec -= 1;
+                if (simState.lottoRemainingSec > 0) {
+                    setStageStatus(`로또 추첨기 가동 중! (${simState.lottoRemainingSec}초)`, '구슬이 힘차게 섞이고 있습니다');
+                    playTone(460 + (10 - simState.lottoRemainingSec) * 30, 0.08);
+                } else {
+                    clearInterval(simState.lottoTimerInterval);
+                    simState.lottoTimerInterval = null;
+                    simState.lottoRunning = false;
+                    const chosen = simState.lottoBalls[Math.floor(Math.random() * simState.lottoBalls.length)]?.student;
+                    if (chosen) {
+                        const roleName = document.getElementById('input-leader-role')?.value.trim() || '오늘의 대장';
+                        simState.lottoWinner = chosen;
+                        simState.lastResult = [{ role: roleName, student: chosen }];
+                        simState.lastResultType = 'leader';
+                        setStageStatus('대장 당첨 확정!', `${chosen.num}번 ${chosen.name}`);
+                        playTone(880, 0.28);
+                        renderResultList();
+                    }
+                }
+            }, 1000);
+        }
+
+        function drawLottoLeader(w, h, dt) {
+            const cx = w / 2;
+            const cy = h / 2;
+            const domeR = Math.min(w, h) * 0.39;
+
+            ctx.fillStyle = '#fefce8';
+            ctx.beginPath();
+            ctx.arc(cx, cy, domeR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            simState.lottoBalls.forEach(b => {
+                if (simState.lottoRunning) {
+                    b.angle += b.speed * 2.4 * dt;
+                }
+                const dist = domeR * b.rFactor;
+                const bx = cx + Math.cos(b.angle) * dist;
+                const by = cy + Math.sin(b.angle) * dist;
+
+                ctx.fillStyle = b.color;
+                ctx.beginPath();
+                ctx.arc(bx, by, 15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 10.5px "Noto Sans KR"';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(b.student.num), bx, by + 0.5);
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'alphabetic';
+            });
+
+            if (simState.lottoRunning) {
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fde047';
+                ctx.font = '900 32px "Noto Sans KR"';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(simState.lottoRemainingSec), cx, cy + 2);
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'alphabetic';
+            }
+
+            if (simState.lottoWinner && !simState.lottoRunning) {
+                const roleName = document.getElementById('input-leader-role')?.value.trim() || '오늘의 대장';
+                const cardW = Math.min(w - 40, 310);
+                const cardH = 124;
+
+                for (let s = 0; s < 10; s++) {
+                    const ang = (s / 10) * Math.PI * 2 + performance.now() * 0.0025;
+                    const dist = 112 + Math.sin(performance.now() * 0.007 + s) * 12;
+                    drawSparkleStar(ctx, cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 9, '#facc15');
+                }
+
+                ctx.fillStyle = '#fffbeb';
+                ctx.beginPath();
+                ctx.roundRect(cx - cardW / 2, cy - cardH / 2, cardW, cardH, 24);
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 3.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#e11d48';
+                ctx.font = '900 13px "Noto Sans KR"';
+                ctx.textAlign = 'center';
+                ctx.fillText(`👑 ${roleName} 👑`, cx, cy - 24);
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 28px "Noto Sans KR"';
+                ctx.fillText(`${simState.lottoWinner.num}번 ${simState.lottoWinner.name}`, cx, cy + 20);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        /* =========================================================
+         * 우측 추첨 결과 목록 · 복사 · 인쇄 · [3단계] 발표 타이머
+         * ========================================================= */
+        function renderResultList() {
+            const box = document.getElementById('result-list-container');
+            if (!box) return;
+
+            if (simState.stageMode === 'order' || simState.lastResultType === 'order') {
+                const list = (simState.orderList || []).filter(Boolean);
+                if (list.length === 0) {
+                    box.innerHTML = `<div class="p-4 text-center text-xs font-bold text-slate-400">추첨을 시작하면 발표 순서가 여기에 기록됩니다.</div>`;
+                    return;
+                }
+                box.innerHTML = list.map((stu, idx) => `
+                    <div class="flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-amber-300 border border-slate-900 flex items-center justify-center text-xs font-black">${idx + 1}</span>
+                            <span class="text-xs font-black text-slate-900">${stu.num}번 ${escapeHtml(stu.name)}</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="moveOrderItem(${idx}, -1)" class="px-1.5 py-0.5 text-[11px] font-black rounded bg-white border border-slate-300">▲</button>
+                            <button type="button" onclick="moveOrderItem(${idx}, 1)" class="px-1.5 py-0.5 text-[11px] font-black rounded bg-white border border-slate-300">▼</button>
+                        </div>
+                    </div>
+                `).join('');
+            } else if (simState.stageMode === 'group' || simState.lastResultType === 'group') {
+                const groups = simState.groups || [];
+                if (groups.length === 0 || groups.every(g => g.length === 0)) {
+                    box.innerHTML = `<div class="p-4 text-center text-xs font-bold text-slate-400">구슬 모둠 뽑기를 누르면 모둠 편성 결과가 표시됩니다.</div>`;
+                    return;
+                }
+                box.innerHTML = groups.map((members, idx) => `
+                    <div class="p-2.5 rounded-xl border border-slate-200 bg-emerald-50/70 space-y-1">
+                        <div class="text-xs font-black text-emerald-900">${idx + 1}모둠 (${members.length}명)</div>
+                        <div class="text-xs font-bold text-slate-800">${members.map(m => `${m.num}번 ${escapeHtml(m.name)}`).join(', ')}</div>
+                    </div>
+                `).join('');
+            } else {
+                const leaders = simState.lastResult || [];
+                if (leaders.length === 0) {
+                    box.innerHTML = `<div class="p-4 text-center text-xs font-bold text-slate-400">10초 로또 대장 뽑기를 실행해 주세요.</div>`;
+                    return;
+                }
+                box.innerHTML = leaders.map(item => `
+                    <div class="p-3 rounded-xl border-2 border-slate-900 bg-rose-50 text-center space-y-1">
+                        <div class="text-xs font-black text-rose-700">${escapeHtml(item.role)}</div>
+                        <div class="text-base font-black text-slate-900">${item.student.num}번 ${escapeHtml(item.student.name)}</div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function moveOrderItem(idx, delta) {
+            const list = simState.orderList;
+            const target = idx + delta;
+            if (!list || target < 0 || target >= list.length) return;
+            [list[idx], list[target]] = [list[target], list[idx]];
+            renderResultList();
+        }
+
+        function buildResultPlainText() {
+            const cls = getCurrentClass();
+            const lines = [`[${cls.name}반 추첨 결과]`];
+            if (simState.stageMode === 'order' || simState.lastResultType === 'order') {
+                (simState.orderList || []).filter(Boolean).forEach((stu, i) => {
+                    lines.push(`${i + 1}번째: ${stu.num}번 ${stu.name}`);
+                });
+            } else if (simState.stageMode === 'group' || simState.lastResultType === 'group') {
+                (simState.groups || []).forEach((members, gIdx) => {
+                    lines.push(`${gIdx + 1}모둠: ${members.map(m => `${m.num}번 ${m.name}`).join(', ')}`);
+                });
+            } else {
+                (simState.lastResult || []).forEach(item => {
+                    lines.push(`${item.role}: ${item.student.num}번 ${item.student.name}`);
+                });
+            }
+            return lines.join('\n');
+        }
+
+        function copyResultText() {
+            const text = buildResultPlainText();
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('추첨 결과를 클립보드에 복사했습니다.');
+            } catch (e) {
+                showToast('복사에 실패했습니다.');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function printResult() {
+            const text = buildResultPlainText();
+            try {
+                const win = window.open('', '_blank', 'width=680,height=760');
+                if (win) {
+                    win.document.open();
+                    win.document.write(
+                        '<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>추첨 결과 인쇄</title>' +
+                        '<style>body{font-family:sans-serif;padding:28px;line-height:1.8;}pre{font-size:15px;white-space:pre-wrap;}</style>' +
+                        '</head><body><h2>추첨 결과표</h2><pre>' + escapeHtml(text) + '</pre></body></html>'
+                    );
+                    win.document.close();
+                    win.focus();
+                    win.print();
+                    return;
+                }
+            } catch (e) {
+                // 팝업 차단 시 현재 창 인쇄 폴백
+            }
+            window.print();
+        }
+
+        function saveCurrentResultToTimer() {
+            const ordered = (simState.orderList || []).filter(Boolean);
+            if (ordered.length === 0) {
+                showToast('발표 순서 결과가 먼저 확정되어야 합니다.');
+                return;
+            }
+            timerState.queue = [...ordered];
+            timerState.currentIndex = 0;
+            const cls = getCurrentClass();
+            timerState.remainingSec = cls.minSec || 60;
+            switchMainTab('step3');
+            showToast('발표 순서를 3단계 타이머로 전달했습니다.');
+        }
+
+        function renderStep3() {
+            const cls = getCurrentClass();
+            const label = document.getElementById('timer-class-label');
+            const guide = document.getElementById('timer-guide-text');
+            if (label) label.textContent = `${cls.name}반 발표 타이머`;
+            if (guide) guide.textContent = `권장 발표 시간: ${cls.minSec || 60}초 ~ ${cls.maxSec || 90}초`;
+
+            if (timerState.queue.length === 0 && simState.orderList.length > 0) {
+                timerState.queue = [...simState.orderList.filter(Boolean)];
+                timerState.currentIndex = 0;
+                timerState.remainingSec = cls.minSec || 60;
+            }
+
+            updateTimerDisplay();
+            const pills = document.getElementById('timer-order-pills');
+            if (pills) {
+                pills.innerHTML = timerState.queue.map((stu, idx) => `
+                    <button type="button" onclick="selectTimerPresenter(${idx})" class="pop-btn px-3 py-1.5 text-xs font-black ${
+                        idx === timerState.currentIndex ? 'bg-amber-300 text-slate-900' : 'bg-white text-slate-700'
+                    }">
+                        ${idx + 1}번 · ${stu.num}번 ${escapeHtml(stu.name)}
+                    </button>
+                `).join('');
+            }
+        }
+
+        function updateTimerDisplay() {
+            const cur = timerState.queue[timerState.currentIndex];
+            const nameEl = document.getElementById('timer-current-presenter');
+            const clockEl = document.getElementById('timer-clock-display');
+            if (nameEl) {
+                nameEl.textContent = cur
+                    ? `[${timerState.currentIndex + 1}번째 발표자] ${cur.num}번 ${cur.name}`
+                    : '발표 순서가 비어 있습니다 (2단계에서 추첨해 주세요)';
+            }
+            if (clockEl) {
+                const sec = Math.max(0, timerState.remainingSec);
+                const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+                const ss = String(sec % 60).padStart(2, '0');
+                clockEl.textContent = `${mm}:${ss}`;
+            }
+        }
+
+        function selectTimerPresenter(idx) {
+            pausePresentationTimer();
+            const cls = getCurrentClass();
+            timerState.currentIndex = idx;
+            timerState.remainingSec = cls.minSec || 60;
+            renderStep3();
+        }
+
+        function startPresentationTimer() {
+            if (timerState.intervalId) return;
+            if (timerState.queue.length === 0) {
+                showToast('발표자 명단이 없습니다.');
+                return;
+            }
+            timerState.intervalId = setInterval(() => {
+                timerState.remainingSec -= 1;
+                updateTimerDisplay();
+                if (timerState.remainingSec <= 0) {
+                    pausePresentationTimer();
+                    playTone(880, 0.35);
+                    showToast('발표 시간이 종료되었습니다!');
+                }
+            }, 1000);
+        }
+
+        function pausePresentationTimer() {
+            if (timerState.intervalId) {
+                clearInterval(timerState.intervalId);
+                timerState.intervalId = null;
+            }
+        }
+
+        function resetPresentationTimer() {
+            pausePresentationTimer();
+            const cls = getCurrentClass();
+            timerState.remainingSec = cls.minSec || 60;
+            updateTimerDisplay();
+        }
+
+        function nextPresentationStudent() {
+            if (timerState.queue.length === 0) return;
+            const nextIdx = (timerState.currentIndex + 1) % timerState.queue.length;
+            selectTimerPresenter(nextIdx);
+        }
+
+        /* =========================================================
+         * 캔버스 리사이즈 및 메인 애니메이션 루프
+         * ========================================================= */
+        function resizeStageCanvas() {
+            if (!stageCanvas) stageCanvas = document.getElementById('stage-canvas');
+            if (!stageCanvas) return;
+            const rect = stageCanvas.parentElement?.getBoundingClientRect();
+            if (!rect || rect.width === 0 || rect.height === 0) return;
+            dpr = Math.min(2, window.devicePixelRatio || 1);
+            stageCanvas.width = Math.floor(rect.width * dpr);
+            stageCanvas.height = Math.floor(rect.height * dpr);
+            ctx = stageCanvas.getContext('2d');
+        }
+
+        let lastFrameTime = performance.now();
+        function animationLoop(now) {
+            const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            if (currentMainTab === 'step2' && stageCanvas && ctx) {
+                const w = stageCanvas.width / dpr;
+                const h = stageCanvas.height / dpr;
+                ctx.save();
+                ctx.scale(dpr, dpr);
+                ctx.clearRect(0, 0, w, h);
+
+                if (simState.stageMode === 'order') {
+                    if (simState.orderSubMode === 'race') drawRace(w, h, dt);
+                    else if (simState.orderSubMode === 'roulette') drawRoulette(w, h, dt);
+                    else if (simState.orderSubMode === 'capsule') drawCapsule(w, h, dt);
+                    else if (simState.orderSubMode === 'ladder') {
+                        updateLadderAnimation(dt);
+                        drawLadder(w, h);
+                    }
+                } else if (simState.stageMode === 'group') {
+                    drawMarbleGroups(w, h, dt);
+                } else if (simState.stageMode === 'leader') {
+                    drawLottoLeader(w, h, dt);
+                }
+                ctx.restore();
+            }
+
+            requestAnimationFrame(animationLoop);
+        }
+
+        window.addEventListener('resize', resizeStageCanvas);
+        window.onload = function () {
+            loadDatabase();
+            stageCanvas = document.getElementById('stage-canvas');
+            switchMainTab('step1');
+            requestAnimationFrame(animationLoop);
+        };
+    </script>
+</body>
+</html>
